@@ -522,6 +522,16 @@ class MobileSyncPayload(BaseModel):
     financial: Optional[FinancialEntryRequest] = None
     sync_mode: str = Field("auto_background", description="'auto_background' | 'manual_refresh' | 'offline_catchup'")
 
+    @field_validator("date")
+    @classmethod
+    def validate_sync_date(cls, v: str) -> str:
+        clean = str(v).split("T")[0]
+        try:
+            date.fromisoformat(clean)
+            return clean
+        except ValueError:
+            raise ValueError("Sync date must be in ISO format: YYYY-MM-DD")
+
 
 class MobilePermissionsStatus(BaseModel):
     """Status of required and optional smartphone permissions."""
