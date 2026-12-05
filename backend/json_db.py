@@ -395,3 +395,430 @@ user_db = JsonUserDB()
 
 def get_user_db() -> JsonUserDB:
     return user_db
+
+
+# =====================================================================
+# 3. Mobile Telemetry, WorkManager Sync & Study Store
+# =====================================================================
+
+MOBILE_SYNC_PATH = os.path.join(os.path.dirname(__file__), "habittwin_mobile_sync.json")
+STUDY_SESSIONS_PATH = os.path.join(os.path.dirname(__file__), "habittwin_study_sessions.json")
+MOBILE_DEVICES_PATH = os.path.join(os.path.dirname(__file__), "habittwin_mobile_devices.json")
+_mobile_lock = threading.Lock()
+
+
+class JsonMobileDB:
+    """Thread-safe document store for smartphone telemetry and synchronization."""
+
+    def __init__(self):
+        self._ensure_files()
+
+    def _ensure_files(self):
+        with _mobile_lock:
+            for path in [MOBILE_SYNC_PATH, STUDY_SESSIONS_PATH, MOBILE_DEVICES_PATH]:
+                if not os.path.exists(path):
+                    with open(path, "w", encoding="utf-8") as f:
+                        json.dump([], f, indent=2)
+
+    def _read_file(self, path: str) -> List[dict]:
+        with _mobile_lock:
+            if not os.path.exists(path):
+                return []
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception:
+                return []
+
+    def _write_file(self, path: str, data: List[dict]):
+        with _mobile_lock:
+            temp = f"{path}.tmp"
+            with open(temp, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2)
+            os.replace(temp, path)
+
+    # --- Device & Permission Management ---
+    def get_device_info(self, user_id: int) -> dict:
+        devices = self._read_file(MOBILE_DEVICES_PATH)
+        for d in devices:
+            if d.get("user_id") == user_id:
+                return d
+        # Default unconfigured device
+        return {
+            "user_id": user_id,
+            "connected": False,
+            "device_id": None,
+            "device_model": None,
+            "last_sync_timestamp": None,
+            "permissions": {
+                "usage_access_granted": False,
+                "health_connect_available": True,
+                "health_connect_granted": False,
+                "activity_recognition_granted": False,
+                "notifications_granted": False,
+                "battery_optimization_exempt": False,
+                "last_checked": None,
+            },
+            "pending_sync_count": 0,
+            "auto_sync_enabled": True,
+        }
+
+    def update_device_permissions(self, user_id: int, perms_data: dict) -> dict:
+        devices = self._read_file(MOBILE_DEVICES_PATH)
+        found = False
+        now_str = datetime.utcnow().isoformat()
+        res = None
+        for i, d in enumerate(devices):
+            if d.get("user_id") == user_id:
+                d["connected"] = True
+                if perms_data.get("device_id"):
+                    d["device_id"] = perms_data["device_id"]
+                if perms_data.get("device_model"):
+                    d["device_model"] = perms_data["device_model"]
+                d["permissions"] = {
+                    "usage_access_granted": bool(perms_data.get("usage_access_granted", False)),
+                    "health_connect_available": bool(perms_data.get("health_connect_available", True)),
+                    "health_connect_granted": bool(perms_data.get("health_connect_granted", False)),
+                    "activity_recognition_granted": bool(perms_data.get("activity_recognition_granted", False)),
+                    "notifications_granted": bool(perms_data.get("notifications_granted", False)),
+                    "battery_optimization_exempt": bool(perms_data.get("battery_optimization_exempt", False)),
+                    "last_checked": now_str,
+                }
+                d["updated_at"] = now_str
+                devices[i] = d
+                res = d
+                found = True
+                break
+
+        if not found:
+            res = {
+                "user_id": user_id,
+                "connected": True,
+                "device_id": perms_data.get("device_id"),
+                "device_model": perms_data.get("device_model"),
+                "last_sync_timestamp": None,
+                "permissions": {
+                    "usage_access_granted": bool(perms_data.get("usage_access_granted", False)),
+                    "health_connect_available": bool(perms_data.get("health_connect_available", True)),
+                    "health_connect_granted": bool(perms_data.get("health_connect_granted", False)),
+                    "activity_recognition_granted": bool(perms_data.get("activity_recognition_granted", False)),
+                    "notifications_granted": bool(perms_data.get("notifications_granted", False)),
+                    "battery_optimization_exempt": bool(perms_data.get("battery_optimization_exempt", False)),
+                    "last_checked": now_str,
+                },
+                "pending_sync_count": 0,
+                "auto_sync_enabled": True,
+                "created_at": now_str,
+                "updated_at": now_str,
+            }
+            devices.append(res)
+
+        self._write_file(MOBILE_DEVICES_PATH, devices)
+        return res
+
+    # --- Study Session Management ---
+    def save_study_session(self, user_id: int, session_data: dict) -> dict:
+        import uuid
+        sessions = self._read_file(STUDY_SESSIONS_PATH)
+        sess_id = session_data.get("id") or f"sess_{uuid.uuid4().hex[:10]}"
+        now_str = datetime.utcnow().isoformat()
+        record = {
+            "id": sess_id,
+            "user_id": user_id,
+            "start_time": session_data.get("start_time", now_str),
+            "end_time": session_data.get("end_time", now_str),
+            "duration_minutes": float(session_data.get("duration_minutes", 0.0)),
+            "subject": session_data.get("subject", "General Study"),
+            "timer_mode": session_data.get("timer_mode", "pomodoro"),
+            "completed": bool(session_data.get("completed", True)),
+            "notes": session_data.get("notes", ""),
+            "distraction_apps_opened": int(session_data.get("distraction_apps_opened", 0)),
+            "data_source": "TRACKED_FOCUS_SESSION",
+            "created_at": now_str,
+        }
+        sessions.append(record)
+        self._write_file(STUDY_SESSIONS_PATH, sessions)
+
+        # Update daily habit log's study hours for this date
+        session_date = str(record["start_time"]).split("T")[0]
+        self._update_daily_study_from_sessions(session_date, user_id)
+
+        return record
+
+    def get_study_sessions(self, user_id: int, target_date: Optional[str] = None) -> List[dict]:
+        sessions = self._read_file(STUDY_SESSIONS_PATH)
+        user_sessions = [s for s in sessions if s.get("user_id") in (user_id, 0, None)]
+        if target_date:
+            clean_date = target_date.split("T")[0]
+            user_sessions = [s for s in user_sessions if str(s.get("start_time", "")).startswith(clean_date)]
+        user_sessions.sort(key=lambda s: s.get("start_time", ""), reverse=True)
+        return user_sessions
+
+    def _update_daily_study_from_sessions(self, date_str: str, user_id: int):
+        all_for_day = self.get_study_sessions(user_id, date_str)
+        total_minutes = sum([float(s.get("duration_minutes", 0.0)) for s in all_for_day])
+        total_hours = round(total_minutes / 60.0, 2)
+
+        existing = json_db.get_by_date(date_str)
+        if existing:
+            # Upsert updated study hours
+            data = existing.to_dict()
+            data["study_hours"] = total_hours
+            json_db.upsert(data)
+        else:
+            json_db.upsert({
+                "date": date_str,
+                "study_hours": total_hours,
+                "sleep_hours": 7.0,
+                "screen_time_hours": 4.0,
+                "physical_activity_minutes": 30.0,
+            })
+
+    # --- Telemetry Sync Engine ---
+    def process_sync(self, user_id: int, payload: dict) -> dict:
+        import uuid
+        sync_records = self._read_file(MOBILE_SYNC_PATH)
+        now_str = datetime.utcnow().isoformat()
+        sync_id = f"sync_{uuid.uuid4().hex[:12]}"
+        target_date = str(payload.get("date", "")).split("T")[0] or datetime.utcnow().date().isoformat()
+
+        records_updated = []
+
+        # 1. Study Sessions in payload
+        incoming_sessions = payload.get("study_sessions") or []
+        for s in incoming_sessions:
+            self.save_study_session(user_id, s)
+            if "study_sessions" not in records_updated:
+                records_updated.append("study_sessions")
+
+        # 2. Existing daily log or baseline
+        existing_log = json_db.get_by_date(target_date)
+        habit_dict = existing_log.to_dict() if existing_log else {
+            "date": target_date,
+            "sleep_hours": 7.0,
+            "screen_time_hours": 4.0,
+            "physical_activity_minutes": 30.0,
+            "study_hours": 0.0,
+            "spending_food": 0.0,
+            "spending_entertainment": 0.0,
+            "spending_study": 0.0,
+            "spending_shopping": 0.0,
+            "spending_misc": 0.0,
+            "study_mode": "regular",
+            "mental_mood": "balanced",
+            "notes": "",
+        }
+
+        # 3. Screen Time from UsageStatsManager
+        screen_data = payload.get("screen_time")
+        if screen_data:
+            hrs = float(screen_data.get("total_screen_time_hours", 0.0))
+            if hrs >= 0.0:
+                habit_dict["screen_time_hours"] = round(hrs, 2)
+                records_updated.append("screen_time")
+
+        # 4. Sleep from Health Connect
+        sleep_data = payload.get("sleep")
+        if sleep_data:
+            s_hrs = float(sleep_data.get("duration_hours", 0.0))
+            if s_hrs > 0.0:
+                habit_dict["sleep_hours"] = round(s_hrs, 2)
+                records_updated.append("sleep")
+
+        # 5. Activity from Health Connect
+        act_data = payload.get("activity")
+        if act_data:
+            act_mins = float(act_data.get("active_duration_minutes", 0.0))
+            if act_mins > 0.0:
+                habit_dict["physical_activity_minutes"] = round(act_mins, 1)
+                records_updated.append("physical_activity")
+            elif act_data.get("steps", 0) > 0:
+                # Estimate active minutes from steps (~100 steps/min) if active duration not directly recorded
+                steps = int(act_data["steps"])
+                est_mins = min(360.0, round(steps / 100.0, 1))
+                habit_dict["physical_activity_minutes"] = max(habit_dict.get("physical_activity_minutes", 0.0), est_mins)
+                records_updated.append("steps_activity")
+
+        # 6. Study Sessions Aggregation for the day
+        todays_sessions = self.get_study_sessions(user_id, target_date)
+        if todays_sessions:
+            total_mins = sum([float(s.get("duration_minutes", 0.0)) for s in todays_sessions])
+            habit_dict["study_hours"] = round(total_mins / 60.0, 2)
+            if "study_sessions" not in records_updated:
+                records_updated.append("study_hours")
+
+        # 7. Financial entry if provided
+        fin_data = payload.get("financial")
+        if fin_data:
+            for k in ["spending_food", "spending_entertainment", "spending_study", "spending_shopping", "spending_misc"]:
+                if fin_data.get(k) is not None:
+                    habit_dict[k] = float(fin_data[k])
+            records_updated.append("financial_spending")
+
+        # Append source tag into notes if not already tagged
+        notes = habit_dict.get("notes") or ""
+        tag = f"[Mobile Telemetry Synced {now_str[:16]}]"
+        if tag not in notes:
+            habit_dict["notes"] = f"{notes} {tag}".strip()
+
+        # Upsert cleanly to json_db
+        saved_log = json_db.upsert(habit_dict)
+
+        # Record sync event in mobile sync audit log
+        sync_record = {
+            "sync_id": sync_id,
+            "user_id": user_id,
+            "date": target_date,
+            "timestamp": now_str,
+            "device_id": payload.get("device_id"),
+            "device_model": payload.get("device_model"),
+            "sync_mode": payload.get("sync_mode", "auto_background"),
+            "records_updated": records_updated,
+            "screen_time": screen_data,
+            "sleep": sleep_data,
+            "activity": act_data,
+            "financial": fin_data,
+            "status": "success",
+        }
+        sync_records.append(sync_record)
+        # Keep last 500 sync events
+        if len(sync_records) > 500:
+            sync_records = sync_records[-500:]
+        self._write_file(MOBILE_SYNC_PATH, sync_records)
+
+        # Update device last sync
+        devices = self._read_file(MOBILE_DEVICES_PATH)
+        for i, d in enumerate(devices):
+            if d.get("user_id") == user_id:
+                d["connected"] = True
+                d["last_sync_timestamp"] = now_str
+                if payload.get("device_id"):
+                    d["device_id"] = payload["device_id"]
+                if payload.get("device_model"):
+                    d["device_model"] = payload["device_model"]
+                devices[i] = d
+                break
+        self._write_file(MOBILE_DEVICES_PATH, devices)
+
+        return {
+            "sync_id": sync_id,
+            "status": "success",
+            "date": target_date,
+            "timestamp": now_str,
+            "records_updated": records_updated,
+            "habit_log": saved_log.to_dict(),
+        }
+
+    def get_sync_history(self, user_id: int, limit: int = 50) -> List[dict]:
+        sync_records = self._read_file(MOBILE_SYNC_PATH)
+        user_syncs = [s for s in sync_records if s.get("user_id") in (user_id, 0, None)]
+        user_syncs.sort(key=lambda s: s.get("timestamp", ""), reverse=True)
+        return user_syncs[:limit]
+
+    def get_latest_sync(self, user_id: int) -> Optional[dict]:
+        history = self.get_sync_history(user_id, limit=1)
+        return history[0] if history else None
+
+    def get_daily_summary(self, user_id: int, target_date: str) -> dict:
+        clean_date = target_date.split("T")[0]
+        log = json_db.get_by_date(clean_date)
+
+        # Find latest sync for this date to extract app usage and breakdown
+        sync_records = self._read_file(MOBILE_SYNC_PATH)
+        matching_sync = None
+        for s in reversed(sync_records):
+            if s.get("date") == clean_date and s.get("user_id") in (user_id, 0, None):
+                matching_sync = s
+                break
+
+        screen_data = matching_sync.get("screen_time") if matching_sync else None
+        sleep_data = matching_sync.get("sleep") if matching_sync else None
+        act_data = matching_sync.get("activity") if matching_sync else None
+
+        screen_hours = float(log.screen_time_hours) if log else (screen_data.get("total_screen_time_hours", 4.0) if screen_data else 4.0)
+        sleep_hours = float(log.sleep_hours) if log else (sleep_data.get("duration_hours", 7.0) if sleep_data else 7.0)
+        activity_mins = float(log.physical_activity_minutes) if log else (act_data.get("active_duration_minutes", 30.0) if act_data else 30.0)
+        study_hours = float(log.study_hours) if log else 0.0
+        daily_spending = float(log.total_spending) if log else 0.0
+
+        top_apps = screen_data.get("app_usage", []) if screen_data else []
+        steps = int(act_data.get("steps", 0)) if act_data else int(activity_mins * 100)
+
+        screen_source = screen_data.get("data_source", "MANUAL_ENTRY") if screen_data else ("AUTOMATIC_USAGE_STATS" if log and "Mobile Telemetry" in (log.notes or "") else "MANUAL_ENTRY")
+        sleep_source = sleep_data.get("data_source", "MANUAL_ENTRY") if sleep_data else ("AUTOMATIC_HEALTH_CONNECT" if log and "Mobile Telemetry" in (log.notes or "") else "MANUAL_ENTRY")
+        activity_source = act_data.get("data_source", "MANUAL_ENTRY") if act_data else ("AUTOMATIC_HEALTH_CONNECT" if log and "Mobile Telemetry" in (log.notes or "") else "MANUAL_ENTRY")
+        study_source = "TRACKED_FOCUS_SESSION" if study_hours > 0 else "MANUAL_ENTRY"
+
+        # Reliability Index (0-100) based on verified automated telemetry
+        verified_count = sum([
+            1 if "AUTOMATIC" in screen_source else 0,
+            1 if "AUTOMATIC" in sleep_source else 0,
+            1 if "AUTOMATIC" in activity_source else 0,
+            1 if study_source == "TRACKED_FOCUS_SESSION" else 0,
+        ])
+        reliability = round(40.0 + (verified_count * 15.0), 1)
+
+        # Habit consistency & Lifestyle score
+        all_logs = json_db.get_all(limit=30)
+        from .analysis import analyze_behaviors
+        consistency = analyze_behaviors(all_logs).summary.consistency_score if all_logs else 75.0
+
+        study_sessions = self.get_study_sessions(user_id, clean_date)
+
+        # Basic composite score
+        lifestyle_score = round(min(100.0, max(20.0, (
+            (min(sleep_hours, 8.5) / 8.0 * 25.0) +
+            (max(0.0, 10.0 - screen_hours) / 10.0 * 25.0) +
+            (min(activity_mins, 60.0) / 60.0 * 25.0) +
+            (min(study_hours, 5.0) / 5.0 * 25.0)
+        ))), 1)
+
+        last_sync = matching_sync.get("timestamp") if matching_sync else None
+
+        return {
+            "date": clean_date,
+            "screen_time_hours": screen_hours,
+            "screen_time_source": screen_source,
+            "sleep_hours": sleep_hours,
+            "sleep_source": sleep_source,
+            "steps": steps,
+            "physical_activity_minutes": activity_mins,
+            "activity_source": activity_source,
+            "study_hours": study_hours,
+            "study_source": study_source,
+            "daily_spending": daily_spending,
+            "habit_consistency_score": consistency,
+            "lifestyle_score": lifestyle_score,
+            "top_apps": top_apps,
+            "recent_study_sessions": study_sessions,
+            "last_sync_time": last_sync,
+            "reliability_index": reliability,
+        }
+
+    def delete_user_mobile_data(self, user_id: int) -> dict:
+        """Completely purges all mobile sync and study session records for user privacy."""
+        with _mobile_lock:
+            # Clean sync logs
+            syncs = self._read_file(MOBILE_SYNC_PATH)
+            new_syncs = [s for s in syncs if s.get("user_id") not in (user_id,)]
+            self._write_file(MOBILE_SYNC_PATH, new_syncs)
+
+            # Clean study sessions
+            sess = self._read_file(STUDY_SESSIONS_PATH)
+            new_sess = [s for s in sess if s.get("user_id") not in (user_id,)]
+            self._write_file(STUDY_SESSIONS_PATH, new_sess)
+
+            # Reset device connection
+            devices = self._read_file(MOBILE_DEVICES_PATH)
+            new_devices = [d for d in devices if d.get("user_id") not in (user_id,)]
+            self._write_file(MOBILE_DEVICES_PATH, new_devices)
+
+            return {"message": "All mobile synchronization and lifestyle telemetry data has been completely erased."}
+
+
+mobile_db = JsonMobileDB()
+
+
+def get_mobile_db() -> JsonMobileDB:
+    return mobile_db
+
