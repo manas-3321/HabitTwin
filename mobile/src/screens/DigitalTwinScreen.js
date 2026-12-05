@@ -11,8 +11,13 @@ import { useHabit } from '../context/HabitContext';
 import AvatarVisualizer from '../components/AvatarVisualizer';
 
 export default function DigitalTwinScreen() {
-  const { predictions, dailySummary } = useHabit();
+  const { predictions, refreshPredictions } = useHabit();
   const [activeHorizon, setActiveHorizon] = useState('6_months'); // '6_months' | '5_years'
+
+  const handleSelectHorizon = (horizon) => {
+    setActiveHorizon(horizon);
+    refreshPredictions(horizon);
+  };
 
   const currentScenario = predictions?.scenario_a_current;
   const metrics = currentScenario?.metrics || {
@@ -41,7 +46,7 @@ export default function DigitalTwinScreen() {
       <View style={styles.horizonRow}>
         <TouchableOpacity
           style={[styles.horizonBtn, activeHorizon === '6_months' && styles.horizonBtnActive]}
-          onPress={() => setActiveHorizon('6_months')}
+          onPress={() => handleSelectHorizon('6_months')}
           activeOpacity={0.8}
         >
           <Text style={[styles.horizonBtnText, activeHorizon === '6_months' && styles.horizonBtnTextActive]}>
@@ -51,7 +56,7 @@ export default function DigitalTwinScreen() {
 
         <TouchableOpacity
           style={[styles.horizonBtn, activeHorizon === '5_years' && styles.horizonBtnActive]}
-          onPress={() => setActiveHorizon('5_years')}
+          onPress={() => handleSelectHorizon('5_years')}
           activeOpacity={0.8}
         >
           <Text style={[styles.horizonBtnText, activeHorizon === '5_years' && styles.horizonBtnTextActive]}>
