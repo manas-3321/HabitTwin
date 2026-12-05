@@ -834,6 +834,77 @@ class JsonMobileDB:
             "reliability_index": reliability,
         }
 
+    def get_routine_consistency(self, user_id: int, days: int = 14) -> dict:
+        """
+        Calculates wake-up time, bedtime, routine consistency, sleep consistency,
+        active hours, and focus-session consistency solely from recorded telemetry.
+        """
+        sync_records = [
+            s for s in self._read_file(MOBILE_SYNC_PATH)
+            if s.get("user_id") in (user_id, 0, None)
+        ]
+        recent_syncs = sync_records[-days:]
+
+        bedtime_mins = []
+        waketime_mins = []
+        sleep_cons_scores = []
+        active_hours_list = []
+
+        for s in recent_syncs:
+            sleep = s.get("sleep") or {}
+            if sleep.get("start_time"):
+                try:
+                    dt = datetime.fromisoformat(str(sleep["start_time"]).replace("Z", "+00:00"))
+                    m = dt.hour * 60 + dt.minute
+                    if m < 720:
+                        m += 1440  # post-midnight bedtime adjustment
+                    bedtime_mins.append(m)
+                except Exception:
+                    pass
+            if sleep.get("end_time"):
+                try:
+                    dt = datetime.fromisoformat(str(sleep["end_time"]).replace("Z", "+00:00"))
+                    waketime_mins.append(dt.hour * 60 + dt.minute)
+                except Exception:
+                    pass
+            if sleep.get("sleep_consistency_score") is not None:
+                sleep_cons_scores.append(float(sleep["sleep_consistency_score"]))
+
+            act = s.get("activity") or {}
+            if act.get("active_duration_minutes") is not None:
+                active_hours_list.append(float(act["active_duration_minutes"]) / 60.0)
+
+        def _fmt_mins(avg_m: Optional[float]) -> Optional[str]:
+            if avg_m is None:
+                return None
+            total = int(round(avg_m)) % 1440
+            return f"{total // 60:02d}:{total % 60:02d}"
+
+        avg_bed = _fmt_mins(sum(bedtime_mins) / len(bedtime_mins)) if bedtime_mins else None
+        avg_wake = _fmt_mins(sum(waketime_mins) / len(waketime_mins)) if waketime_mins else None
+
+        all_logs = json_db.get_all(limit=days)
+        from .analysis import analyze_behaviors
+        routine_cons = analyze_behaviors(all_logs).summary.consistency_score if all_logs else 0.0
+
+        sleep_cons = round(sum(sleep_cons_scores) / len(sleep_cons_scores), 1) if sleep_cons_scores else routine_cons
+        avg_active_hrs = round(sum(active_hours_list) / len(active_hours_list), 2) if active_hours_list else 0.0
+
+        sessions = self.get_study_sessions(user_id)
+        unique_focus_days = len({str(sess.get("start_time", "")).split("T")[0] for sess in sessions if sess.get("start_time")})
+        focus_cons = round(min(100.0, (unique_focus_days / max(1, min(days, len(all_logs) or 1))) * 100.0), 1) if sessions else 0.0
+
+        return {
+            "days_analyzed": len(all_logs) if all_logs else len(recent_syncs),
+            "avg_wake_time": avg_wake,
+            "avg_bedtime": avg_bed,
+            "daily_routine_consistency": round(routine_cons, 1),
+            "sleep_schedule_consistency": sleep_cons,
+            "avg_active_hours": avg_active_hrs,
+            "focus_session_consistency": focus_cons,
+            "data_note": "Calculated exclusively from verified available telemetry and logged sessions.",
+        }
+
     def delete_user_mobile_data(self, user_id: int) -> dict:
         """Completely purges all mobile sync and study session records for user privacy."""
         with _mobile_lock:
