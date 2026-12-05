@@ -167,5 +167,27 @@ def test_full_mobile_suite():
 
     print("\nALL MOBILE BACKEND INTEGRATION TESTS PASSED PERFECTLY!\n")
 
+
+def test_study_session_list_and_delete():
+    res = client.post("/api/mobile/study-session", json={
+        "start_time": datetime.utcnow().isoformat(),
+        "end_time": datetime.utcnow().isoformat(),
+        "duration_minutes": 25.0,
+        "subject": "Temporary Test Session",
+        "timer_mode": "pomodoro",
+    })
+    assert res.status_code == 200
+    sess_id = res.json()["id"]
+
+    list_res = client.get("/api/mobile/study-sessions")
+    assert list_res.status_code == 200
+    assert any(s["id"] == sess_id for s in list_res.json())
+
+    del_res = client.delete(f"/api/mobile/study-session/{sess_id}")
+    assert del_res.status_code == 200
+    assert del_res.json()["status"] == "deleted"
+
+
 if __name__ == "__main__":
     test_full_mobile_suite()
+    test_study_session_list_and_delete()
