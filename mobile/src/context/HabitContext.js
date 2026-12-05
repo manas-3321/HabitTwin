@@ -21,6 +21,7 @@ export const HabitProvider = ({ children }) => {
   const [lastSyncTime, setLastSyncTime] = useState(null);
   const [pendingOfflineCount, setPendingOfflineCount] = useState(0);
   const [syncHistory, setSyncHistory] = useState([]);
+  const [lastError, setLastError] = useState(null);
 
   useEffect(() => {
     loadInitialData();
@@ -133,17 +134,28 @@ export const HabitProvider = ({ children }) => {
 
   const triggerSync = async () => {
     setIsSyncing(true);
+    setLastError(null);
     try {
       await SyncEngine.performFullSync();
       await checkPermissions();
       await refreshDailySummary();
       await refreshPredictions();
+      await refreshSyncHistory();
       await checkPendingOffline();
     } catch (e) {
       console.warn('Sync trigger error:', e);
+      setLastError(e.message || 'Synchronization failed.');
     } finally {
       setIsSyncing(false);
     }
+  };
+
+  const clearError = () => setLastError(null);
+
+  const saveFinancialEntry = async (financialData) => {
+    await SyncEngine.savePendingFinancialEntry(financialData);
+    await refreshDailySummary();
+    await refreshPredictions();
   };
 
   return (
@@ -156,6 +168,9 @@ export const HabitProvider = ({ children }) => {
         lastSyncTime,
         pendingOfflineCount,
         syncHistory,
+        lastError,
+        clearError,
+        saveFinancialEntry,
         refreshDailySummary,
         refreshPredictions,
         refreshSyncHistory,
