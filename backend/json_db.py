@@ -404,7 +404,7 @@ def get_user_db() -> JsonUserDB:
 MOBILE_SYNC_PATH = os.path.join(os.path.dirname(__file__), "habittwin_mobile_sync.json")
 STUDY_SESSIONS_PATH = os.path.join(os.path.dirname(__file__), "habittwin_study_sessions.json")
 MOBILE_DEVICES_PATH = os.path.join(os.path.dirname(__file__), "habittwin_mobile_devices.json")
-_mobile_lock = threading.Lock()
+_mobile_lock = threading.RLock()
 
 
 class JsonMobileDB:
