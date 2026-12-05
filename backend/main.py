@@ -985,6 +985,22 @@ def list_study_sessions(
     return [StudySessionData(**s) for s in sessions]
 
 
+@app.delete("/api/mobile/study-session/{session_id}", tags=["Mobile"])
+def remove_study_session(
+    session_id: str,
+    current_user: Optional[UserRecord] = Depends(get_current_user_optional),
+    m_db: JsonMobileDB = Depends(get_mobile_db),
+):
+    """
+    Deletes a specific study focus session and recalculates daily study hours.
+    """
+    user_id = current_user.id if current_user else 0
+    deleted = m_db.delete_study_session(user_id, session_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Study session not found")
+    return {"message": f"Study session {session_id} deleted", "status": "deleted"}
+
+
 @app.get("/api/mobile/sync-history", response_model=List[MobileSyncHistoryItem], tags=["Mobile"])
 def get_mobile_sync_history(
     limit: int = Query(50, ge=1, le=200),
