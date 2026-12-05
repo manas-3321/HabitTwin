@@ -4,7 +4,7 @@ import { COLORS } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useHabit } from '../context/HabitContext';
 
-export default function Header({ title, onSettingsPress }) {
+export default function Header({ title, subtitle = null, onSettingsPress }) {
   const { user } = useAuth();
   const { isSyncing, triggerSync } = useHabit();
 
@@ -15,6 +15,7 @@ export default function Header({ title, onSettingsPress }) {
       <View>
         <Text style={styles.brandTitle}>HABITTWIN</Text>
         <Text style={styles.screenTitle}>{title}</Text>
+        {subtitle ? <Text style={styles.screenSubtitle}>{subtitle}</Text> : null}
       </View>
 
       <View style={styles.actionsRow}>
@@ -76,6 +77,11 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: COLORS.text,
     letterSpacing: -0.3,
+  },
+  screenSubtitle: {
+    fontSize: 11,
+    color: COLORS.textMuted,
+    marginTop: 1,
   },
   actionsRow: {
     flexDirection: 'row',
