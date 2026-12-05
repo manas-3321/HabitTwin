@@ -197,7 +197,30 @@ def test_routine_consistency_endpoint():
     assert "focus_session_consistency" in data
 
 
+def test_offline_catchup_deduplication():
+    today = datetime.utcnow().date().isoformat()
+    client_ts = f"{today}T09:15:00.000Z"
+    payload = {
+        "date": today,
+        "device_id": "dedup_test_device",
+        "client_timestamp": client_ts,
+        "sync_mode": "offline_catchup",
+        "screen_time": {
+            "total_screen_time_hours": 3.5,
+            "data_source": "AUTOMATIC_USAGE_STATS",
+        },
+    }
+    first = client.post("/api/mobile/sync", json=payload)
+    assert first.status_code == 200
+    assert first.json()["status"] == "success"
+
+    second = client.post("/api/mobile/sync", json=payload)
+    assert second.status_code == 200
+    assert second.json()["status"] == "deduplicated"
+
+
 if __name__ == "__main__":
     test_full_mobile_suite()
     test_study_session_list_and_delete()
     test_routine_consistency_endpoint()
+    test_offline_catchup_deduplication()
