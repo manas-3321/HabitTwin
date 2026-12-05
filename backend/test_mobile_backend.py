@@ -241,6 +241,18 @@ def test_invalid_date_rejected():
     assert bad_summary.status_code == 422
 
 
+def test_prediction_missing_values_not_zero():
+    from backend.json_db import HabitLogRecord
+    from backend.predictive_engine import run_predictive_simulation
+
+    sample_logs = [
+        HabitLogRecord(date="2026-11-20", sleep_hours=8.0, screen_time_hours=4.0, physical_activity_minutes=40.0, study_hours=3.0),
+        HabitLogRecord(date="2026-11-21", sleep_hours=0.0, screen_time_hours=4.0, physical_activity_minutes=40.0, study_hours=3.0),
+    ]
+    sim = run_predictive_simulation(sample_logs, horizon="6_months")
+    assert sim.baseline_habits["sleep_hours"] == 8.0
+
+
 if __name__ == "__main__":
     test_full_mobile_suite()
     test_study_session_list_and_delete()
@@ -248,3 +260,4 @@ if __name__ == "__main__":
     test_offline_catchup_deduplication()
     test_permission_revocation_handling()
     test_invalid_date_rejected()
+    test_prediction_missing_values_not_zero()
