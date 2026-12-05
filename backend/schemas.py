@@ -499,10 +499,17 @@ class StudySessionCreate(BaseModel):
     end_time: str
     duration_minutes: float = Field(..., ge=1.0)
     subject: str = Field("General Study", min_length=1, max_length=100)
-    timer_mode: str = Field("pomodoro", description="'pomodoro' | 'deep_work' | 'stopwatch'")
+    timer_mode: str = Field("pomodoro", description="'pomodoro' | 'deep_work' | 'long_pomodoro' | 'stopwatch'")
     completed: bool = True
     notes: Optional[str] = ""
     distraction_apps_opened: Optional[int] = 0
+
+    @field_validator("timer_mode")
+    @classmethod
+    def normalize_timer_mode(cls, v: str) -> str:
+        allowed = {"pomodoro", "deep_work", "long_pomodoro", "stopwatch"}
+        clean = str(v or "pomodoro").strip().lower()
+        return clean if clean in allowed else "pomodoro"
 
 
 class FinancialEntryRequest(BaseModel):
