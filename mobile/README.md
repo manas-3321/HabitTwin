@@ -50,3 +50,10 @@ cd mobile/android
 4. Grant **Health Connect** permissions and verify sleep and step records sync with `AUTOMATIC_HEALTH_CONNECT` badges.
 5. Complete a Pomodoro session and verify `/api/mobile/study-session` updates daily study hours.
 6. Toggle Airplane Mode, trigger **Sync Now**, restore connectivity, and confirm WorkManager flushes the offline queue without duplicates.
+
+## Troubleshooting & Platform Notes
+
+- **Android Emulator Networking**: Use `http://10.0.2.2:8000` to reach the FastAPI server running on the host machine.
+- **Health Connect on Android 9–13**: Install the standalone Google Health Connect app from the Play Store (built-in on Android 14+).
+- **OEM Battery Optimization**: Some OEM ROMs (MIUI, ColorOS, OneUI) delay `WorkManager` background jobs unless battery optimization is set to Unrestricted for HabitTwin.
+- **Sleep Data Availability**: Phones without a wearable or compatible sleep tracker connected to Health Connect will report no `SleepSessionRecord`s and display `[Estimated]` or manual fallback values.
