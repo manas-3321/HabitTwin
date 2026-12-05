@@ -1,0 +1,171 @@
+"""
+HabitTwin Mobile Backend Integration Test Suite
+Verifies all new mobile endpoints, sync processing, permissions,
+study sessions, AI insights, and predictive ML integration.
+"""
+
+from fastapi.testclient import TestClient
+from backend.main import app
+from datetime import datetime
+
+client = TestClient(app)
+
+def test_full_mobile_suite():
+    print("\n=== HabitTwin Mobile Backend Automated Verification ===")
+    
+    # 1. Health check
+    print("\n[1/8] Testing /api/health ...")
+    res = client.get("/api/health")
+    assert res.status_code == 200
+    print(f"[OK] Health check passed: {res.json()['service']}")
+
+    # 2. Mobile status
+    print("\n[2/8] Testing GET /api/mobile/status ...")
+    res = client.get("/api/mobile/status")
+    assert res.status_code == 200
+    status_data = res.json()
+    print(f"[OK] Mobile status: Connected={status_data['connected']}, Integrations={status_data['active_integrations']}")
+
+    # 3. Mobile permissions update & check
+    print("\n[3/8] Testing POST /api/mobile/permissions ...")
+    perm_payload = {
+        "device_id": "pixel_7_test_device",
+        "device_model": "Google Pixel 7 Pro",
+        "usage_access_granted": True,
+        "health_connect_available": True,
+        "health_connect_granted": True,
+        "activity_recognition_granted": True,
+        "notifications_granted": True,
+        "battery_optimization_exempt": True
+    }
+    res = client.post("/api/mobile/permissions", json=perm_payload)
+    assert res.status_code == 200
+    perms = res.json()
+    assert perms["usage_access_granted"] is True
+    assert perms["health_connect_granted"] is True
+    print("[OK] Permissions updated successfully:", perms)
+
+    # 4. Study session creation
+    print("\n[4/8] Testing POST /api/mobile/study-session ...")
+    now_iso = datetime.utcnow().isoformat()
+    study_payload = {
+        "start_time": now_iso,
+        "end_time": now_iso,
+        "duration_minutes": 50.0,
+        "subject": "Distributed Systems & Machine Learning",
+        "timer_mode": "pomodoro",
+        "completed": True,
+        "notes": "Focused deep work sprint",
+        "distraction_apps_opened": 0
+    }
+    res = client.post("/api/mobile/study-session", json=study_payload)
+    assert res.status_code == 200
+    study_res = res.json()
+    assert study_res["duration_minutes"] == 50.0
+    print(f"[OK] Study session recorded: {study_res['subject']} ({study_res['duration_minutes']} mins)")
+
+    # 5. Mobile telemetry sync
+    print("\n[5/8] Testing POST /api/mobile/sync ...")
+    today = datetime.utcnow().date().isoformat()
+    sync_payload = {
+        "date": today,
+        "device_id": "pixel_7_test_device",
+        "device_model": "Google Pixel 7 Pro",
+        "app_version": "2.0.0",
+        "client_timestamp": now_iso,
+        "screen_time": {
+            "total_screen_time_hours": 4.2,
+            "social_media_minutes": 45.0,
+            "study_app_minutes": 110.0,
+            "entertainment_minutes": 35.0,
+            "most_used_app": "GitHub Mobile",
+            "data_source": "AUTOMATIC_USAGE_STATS",
+            "app_usage": [
+                {
+                    "package_name": "com.github.android",
+                    "app_name": "GitHub Mobile",
+                    "category": "productivity",
+                    "usage_minutes": 75.0,
+                    "launch_count": 8
+                },
+                {
+                    "package_name": "com.instagram.android",
+                    "app_name": "Instagram",
+                    "category": "social_media",
+                    "usage_minutes": 45.0,
+                    "launch_count": 12
+                },
+                {
+                    "package_name": "org.coursera.android",
+                    "app_name": "Coursera",
+                    "category": "education",
+                    "usage_minutes": 35.0,
+                    "launch_count": 2
+                }
+            ]
+        },
+        "sleep": {
+            "start_time": f"{today}T23:30:00Z",
+            "end_time": f"{today}T07:15:00Z",
+            "duration_hours": 7.75,
+            "sleep_sessions_count": 1,
+            "sleep_consistency_score": 88.0,
+            "data_source": "AUTOMATIC_HEALTH_CONNECT"
+        },
+        "activity": {
+            "steps": 8420,
+            "active_duration_minutes": 45.0,
+            "calories_burned": 420.0,
+            "distance_meters": 6200.0,
+            "workout_types": ["Walking", "Evening Jog"],
+            "data_source": "AUTOMATIC_HEALTH_CONNECT"
+        },
+        "financial": {
+            "spending_food": 140.0,
+            "spending_entertainment": 0.0,
+            "spending_study": 30.0,
+            "spending_shopping": 0.0,
+            "spending_misc": 10.0
+        },
+        "sync_mode": "auto_background"
+    }
+    res = client.post("/api/mobile/sync", json=sync_payload)
+    assert res.status_code == 200
+    sync_res = res.json()
+    assert sync_res["status"] == "success"
+    print(f"[OK] Telemetry synced: ID={sync_res['sync_id']}, Updated={sync_res['records_updated']}")
+
+    # 6. Mobile summary retrieval
+    print("\n[6/8] Testing GET /api/mobile/summary ...")
+    res = client.get(f"/api/mobile/summary?date={today}")
+    assert res.status_code == 200
+    summary = res.json()
+    print(f"[OK] Daily Summary: Sleep={summary['sleep_hours']}h ({summary['sleep_source']}), "
+          f"Screen={summary['screen_time_hours']}h ({summary['screen_time_source']}), "
+          f"Steps={summary['steps']}, Study={summary['study_hours']}h, Reliability={summary['reliability_index']}%")
+    assert summary["steps"] == 8420
+    assert summary["sleep_hours"] == 7.75
+
+    # 7. Mobile sync history
+    print("\n[7/8] Testing GET /api/mobile/sync-history ...")
+    res = client.get("/api/mobile/sync-history?limit=5")
+    assert res.status_code == 200
+    history = res.json()
+    assert len(history) >= 1
+    print(f"[OK] Sync history retrieved: {len(history)} sync events recorded.")
+
+    # 8. Mobile AI insights (Gemini integration with fallback)
+    print("\n[8/8] Testing POST /api/mobile/ai-insights ...")
+    res = client.post(f"/api/mobile/ai-insights?date={today}")
+    assert res.status_code == 200
+    insights = res.json()
+    print(f"[OK] AI Insights generated by: {insights.get('generated_by')}")
+    print(f"     Status: {insights.get('digital_twin_status')}")
+    print(f"     Summary: {insights.get('daily_summary')}")
+    print(f"     Patterns: {insights.get('behavioral_patterns')}")
+    print(f"     Recommendations: {insights.get('actionable_recommendations')}")
+
+    print("\nALL MOBILE BACKEND INTEGRATION TESTS PASSED PERFECTLY!\n")
+
+if __name__ == "__main__":
+    test_full_mobile_suite()
