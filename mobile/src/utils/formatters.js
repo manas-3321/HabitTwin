@@ -26,3 +26,27 @@ export function formatCurrency(amount) {
   const value = Math.round(Number(amount) || 0);
   return `₹${value.toLocaleString('en-IN')}`;
 }
+
+/**
+ * Formats an ISO timestamp string to local HH:MM AM/PM.
+ * @param {string|null} isoString
+ * @returns {string}
+ */
+export function formatShortTime(isoString) {
+  if (!isoString) return 'Not available';
+  const d = new Date(isoString);
+  if (Number.isNaN(d.getTime())) return 'Not available';
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+/**
+ * Returns local calendar date in YYYY-MM-DD format.
+ * @param {Date} date
+ * @returns {string}
+ */
+export function getLocalDateIso(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
