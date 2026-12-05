@@ -188,6 +188,16 @@ def test_study_session_list_and_delete():
     assert del_res.json()["status"] == "deleted"
 
 
+def test_routine_consistency_endpoint():
+    res = client.get("/api/mobile/routine-consistency?days=14")
+    assert res.status_code == 200
+    data = res.json()
+    assert "daily_routine_consistency" in data
+    assert "sleep_schedule_consistency" in data
+    assert "focus_session_consistency" in data
+
+
 if __name__ == "__main__":
     test_full_mobile_suite()
     test_study_session_list_and_delete()
+    test_routine_consistency_endpoint()
