@@ -233,9 +233,18 @@ def test_permission_revocation_handling():
     assert "health_connect" not in active
 
 
+def test_invalid_date_rejected():
+    bad_sync = client.post("/api/mobile/sync", json={"date": "not-a-date"})
+    assert bad_sync.status_code == 422
+
+    bad_summary = client.get("/api/mobile/summary?date=2026-99-99")
+    assert bad_summary.status_code == 422
+
+
 if __name__ == "__main__":
     test_full_mobile_suite()
     test_study_session_list_and_delete()
     test_routine_consistency_endpoint()
     test_offline_catchup_deduplication()
     test_permission_revocation_handling()
+    test_invalid_date_rejected()
