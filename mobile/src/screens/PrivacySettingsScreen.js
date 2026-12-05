@@ -159,7 +159,12 @@ export default function PrivacySettingsScreen({ navigation }) {
 
       {/* Sync Audit History */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>🕒 Recent Synchronization Audit Log</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+          <Text style={[styles.cardTitle, { marginBottom: 0 }]}>🕒 Recent Synchronization Audit Log</Text>
+          <TouchableOpacity onPress={() => refreshSyncHistory(10)} style={styles.permActionBtn}>
+            <Text style={styles.permActionText}>Refresh</Text>
+          </TouchableOpacity>
+        </View>
         {(syncHistory && syncHistory.length > 0) ? (
           syncHistory.slice(0, 5).map((item, idx) => (
             <View key={item.sync_id || idx} style={styles.permRow}>
