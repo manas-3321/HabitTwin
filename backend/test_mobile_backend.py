@@ -199,7 +199,7 @@ def test_routine_consistency_endpoint():
 
 def test_offline_catchup_deduplication():
     today = datetime.utcnow().date().isoformat()
-    client_ts = f"{today}T09:15:00.000Z"
+    client_ts = f"{datetime.utcnow().isoformat()}Z"
     payload = {
         "date": today,
         "device_id": "dedup_test_device",
