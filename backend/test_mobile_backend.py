@@ -253,6 +253,16 @@ def test_prediction_missing_values_not_zero():
     assert sim.baseline_habits["sleep_hours"] == 8.0
 
 
+def test_privacy_data_wipe_endpoint():
+    res = client.delete("/api/mobile/data")
+    assert res.status_code == 200
+    assert "erased" in res.json()["message"].lower()
+
+    history_res = client.get("/api/mobile/sync-history")
+    assert history_res.status_code == 200
+    assert history_res.json() == []
+
+
 if __name__ == "__main__":
     test_full_mobile_suite()
     test_study_session_list_and_delete()
@@ -261,3 +271,5 @@ if __name__ == "__main__":
     test_permission_revocation_handling()
     test_invalid_date_rejected()
     test_prediction_missing_values_not_zero()
+    test_privacy_data_wipe_endpoint()
+    print("[OK] All extended mobile verification checks passed!")
