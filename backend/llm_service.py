@@ -634,40 +634,42 @@ def generate_future_self_letter(
 
     # 1. Try Gemini if configured
     if has_gemini:
-        try:
-            from google import genai
-            client = genai.Client(api_key=gemini_key)
-            response = client.models.generate_content(
-                model="gemini-1.5-flash",
-                contents=prompt,
-            )
-            raw_text = response.text.strip()
-            if raw_text.startswith("```"):
-                lines = raw_text.splitlines()
-                if lines[0].startswith("```"):
-                    lines = lines[1:]
-                if lines and lines[-1].startswith("```"):
-                    lines = lines[:-1]
-                raw_text = "\n".join(lines).strip()
-            parsed = json.loads(raw_text)
-            profile = _diagnose_habit_profile(b, habits)
-            return {
-                "title": parsed.get("title", f"Letter from your Future Self ({horizon_text})"),
-                "theme_badge": parsed.get("theme_badge", theme_badge),
-                "key_quote": parsed.get("key_quote", "Your small daily habits compound into our dream life."),
-                "letter_content": parsed.get("letter_content", raw_text),
-                "suggestions": parsed.get("suggestions", [
-                    "Protect 7.5+ hours of sleep nightly.",
-                    "Dedicate 45 minutes to physical activity.",
-                    "Review daily spending before sleeping.",
-                ]),
-                "horizon_label": "5-Year Horizon (2031)" if is_five_years else "6-Month Horizon (Semester)",
-                "superpower": profile["superpower"],
-                "vulnerability": profile["vulnerability"],
-                "generated_by": "google_gemini",
-            }
-        except Exception as e:
-            logger.warning(f"Gemini API call failed: {e}. Trying Anthropic Claude or local fallback.")
+        for model_name in ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash"]:
+            try:
+                from google import genai
+                client = genai.Client(api_key=gemini_key)
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                )
+                raw_text = response.text.strip()
+                if raw_text.startswith("```"):
+                    lines = raw_text.splitlines()
+                    if lines[0].startswith("```"):
+                        lines = lines[1:]
+                    if lines and lines[-1].startswith("```"):
+                        lines = lines[:-1]
+                    raw_text = "\n".join(lines).strip()
+                parsed = json.loads(raw_text)
+                profile = _diagnose_habit_profile(b, habits)
+                return {
+                    "title": parsed.get("title", f"Letter from your Future Self ({horizon_text})"),
+                    "theme_badge": parsed.get("theme_badge", theme_badge),
+                    "key_quote": parsed.get("key_quote", "Your small daily habits compound into our dream life."),
+                    "letter_content": parsed.get("letter_content", raw_text),
+                    "suggestions": parsed.get("suggestions", [
+                        "Protect 7.5+ hours of sleep nightly.",
+                        "Dedicate 45 minutes to physical activity.",
+                        "Review daily spending before sleeping.",
+                    ]),
+                    "horizon_label": "5-Year Horizon (2031)" if is_five_years else "6-Month Horizon (Semester)",
+                    "superpower": profile["superpower"],
+                    "vulnerability": profile["vulnerability"],
+                    "generated_by": f"google_gemini ({model_name})",
+                }
+            except Exception as e:
+                logger.info(f"Gemini model {model_name} attempt: {e}. Trying next option...")
+                continue
 
     # 2. Try Anthropic Claude if configured
     if has_anthropic:
@@ -721,3 +723,186 @@ def generate_future_self_letter(
     )
     fallback["generated_by"] = "simulation_engine_fallback"
     return fallback
+
+
+# =====================================================================
+# 4. Gemini AI Mobile Behavioral Intelligence & Daily Insights
+# =====================================================================
+
+MOBILE_INSIGHTS_PROMPT = """You are HabitTwin AI, an empathetic, highly analytical behavioral habit intelligence coach.
+Analyze the following automatically collected daily smartphone telemetry and lifestyle metrics for student {user_name}:
+
+TODAY'S AUTOMATICALLY RECORDED METRICS:
+- Date: {date}
+- Screen Time: {screen_time:.1f} hours (Social Media: {social_mins:.0f} mins, Study Apps: {study_app_mins:.0f} mins)
+- Most Used App: {most_used_app}
+- Sleep: {sleep_hours:.1f} hours (Source: {sleep_source})
+- Steps: {steps:,} steps | Active Exercise: {activity_mins:.0f} mins (Source: {activity_source})
+- Tracked Focus Study: {study_hours:.1f} hours across {session_count} Pomodoro/focus sessions
+- Daily Discretionary Spend: ₹{daily_spending:.2f}
+
+HISTORICAL BASELINE & PREDICTIONS:
+- 30-Day Avg Sleep: {base_sleep:.1f}h | Screen: {base_screen:.1f}h | Study: {base_study:.1f}h
+- Current Lifestyle Score: {lifestyle_score:.1f}/100
+- 6-Month Projected CGPA: Current {cgpa_cur:.2f} vs Improved {cgpa_imp:.2f} (Delta: +{cgpa_gain:.2f})
+- Energy Level: {energy_score:.0f}/100 | Burnout Risk: {burnout_risk:.0f}/100
+
+INSTRUCTIONS:
+1. Explain meaningful shifts in today's habits relative to the baseline (e.g. sleep duration, focus vs leisure screen ratio).
+2. Identify a subtle behavioral pattern or feedback loop (e.g., how screen time at night impacted sleep or focus).
+3. Explain the difference between current and improved scenarios in clear, motivating terms.
+4. Provide 3 specific, actionable habit adjustments for tomorrow.
+5. Strict privacy: Never refer to private app content or messages (only high-level categories and duration).
+
+RETURN STRICT RAW JSON ONLY with these exact keys:
+{{
+  "daily_summary": "2-3 sentences summarizing today's lifestyle balance and rhythm.",
+  "behavioral_patterns": [
+    "Pattern 1 explaining cause and effect between sleep, screen, or study...",
+    "Pattern 2 highlighting lifestyle momentum or friction..."
+  ],
+  "future_delta_explanation": "Explanation of how today's habits affect their 6-month digital twin projection and CGPA.",
+  "actionable_recommendations": [
+    "Action 1 for tomorrow...",
+    "Action 2 for tomorrow...",
+    "Action 3 for tomorrow..."
+  ],
+  "digital_twin_status": "Brief 2-4 word status e.g. 'High Focus Momentum' or 'Recovery Deficit'",
+  "burnout_alert": false
+}}
+"""
+
+
+def generate_mobile_habit_insights(
+    user_name: str,
+    summary: Dict[str, Any],
+    baseline: Dict[str, Any],
+    predictions: Dict[str, Any],
+) -> Dict[str, Any]:
+    """
+    Leverages Google Gemini API to analyze mobile telemetry and provide
+    actionable behavioral patterns, daily summary, and habit coaching.
+    Falls back gracefully to procedural behavioral rules when offline.
+    """
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+    has_gemini = bool(gemini_key and "your_gemini" not in gemini_key.lower())
+
+    date_str = summary.get("date", "Today")
+    screen_hrs = float(summary.get("screen_time_hours", 4.5))
+    sleep_hrs = float(summary.get("sleep_hours", 7.0))
+    steps = int(summary.get("steps", 6000))
+    act_mins = float(summary.get("physical_activity_minutes", 30.0))
+    study_hrs = float(summary.get("study_hours", 2.5))
+    spending = float(summary.get("daily_spending", 120.0))
+    sessions = summary.get("recent_study_sessions", [])
+    top_apps = summary.get("top_apps", [])
+    most_used = top_apps[0].get("app_name") if top_apps else "None logged"
+
+    # Screen breakdown
+    social_mins = sum(float(a.get("usage_minutes", 0.0)) for a in top_apps if a.get("category") == "social_media")
+    study_app_mins = sum(float(a.get("usage_minutes", 0.0)) for a in top_apps if a.get("category") in ("education", "productivity"))
+
+    base_sleep = float(baseline.get("sleep_hours", 7.0))
+    base_screen = float(baseline.get("screen_time_hours", 5.0))
+    base_study = float(baseline.get("study_hours", 3.0))
+
+    cur_metrics = predictions.get("scenario_a_current", {}).get("metrics", {})
+    imp_metrics = predictions.get("scenario_b_improved", {}).get("metrics", {})
+    delta = predictions.get("delta_summary", {})
+
+    cgpa_cur = float(cur_metrics.get("academic_gpa", 7.80))
+    cgpa_imp = float(imp_metrics.get("academic_gpa", 8.90))
+    cgpa_gain = float(delta.get("gpa_gain", 1.10))
+    energy_score = float(cur_metrics.get("energy_score", 65.0))
+    burnout_risk = float(cur_metrics.get("burnout_risk", 35.0))
+    lifestyle_score = float(summary.get("lifestyle_score", 72.0))
+
+    if has_gemini:
+        prompt = MOBILE_INSIGHTS_PROMPT.format(
+            user_name=user_name or "Explorer",
+            date=date_str,
+            screen_time=screen_hrs,
+            social_mins=social_mins,
+            study_app_mins=study_app_mins,
+            most_used_app=most_used,
+            sleep_hours=sleep_hrs,
+            sleep_source=summary.get("sleep_source", "Health Connect"),
+            steps=steps,
+            activity_mins=act_mins,
+            activity_source=summary.get("activity_source", "Health Connect"),
+            study_hours=study_hrs,
+            session_count=len(sessions),
+            daily_spending=spending,
+            base_sleep=base_sleep,
+            base_screen=base_screen,
+            base_study=base_study,
+            lifestyle_score=lifestyle_score,
+            cgpa_cur=cgpa_cur,
+            cgpa_imp=cgpa_imp,
+            cgpa_gain=cgpa_gain,
+            energy_score=energy_score,
+            burnout_risk=burnout_risk,
+        )
+
+        for model_name in ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash"]:
+            try:
+                from google import genai
+                client = genai.Client(api_key=gemini_key)
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                )
+                raw_text = response.text.strip()
+                if raw_text.startswith("```"):
+                    lines = raw_text.splitlines()
+                    if lines[0].startswith("```"):
+                        lines = lines[1:]
+                    if lines and lines[-1].startswith("```"):
+                        lines = lines[:-1]
+                    raw_text = "\n".join(lines).strip()
+                parsed = json.loads(raw_text)
+                parsed["generated_by"] = f"google_gemini ({model_name})"
+                return parsed
+            except Exception as e:
+                logger.info(f"Gemini insight attempt with {model_name} failed: {e}. Trying next...")
+                continue
+
+    # Procedural Behavioral Rule Fallback
+    burnout_flag = bool(burnout_risk > 60.0 or sleep_hrs < 5.5 and screen_hrs > 6.0)
+    twin_status = "High Burnout Risk" if burnout_flag else ("High Focus Momentum" if study_hrs >= 3.5 and sleep_hrs >= 7.0 else "Balanced Progress")
+
+    patterns = []
+    if screen_hrs > 6.0 and sleep_hrs < 6.5:
+        patterns.append(f"Extended screen exposure ({screen_hrs:.1f}h) correlates with reduced sleep duration ({sleep_hrs:.1f}h), creating next-day cognitive drag.")
+    if study_hrs >= 3.0:
+        patterns.append(f"Dedicated focus sessions ({study_hrs:.1f}h) protected deep study endurance despite daily phone interruptions.")
+    if act_mins >= 35.0:
+        patterns.append(f"Physical activity ({act_mins:.0f} mins) helped counterbalance sedentary screen time and maintain physical vitality.")
+    if not patterns:
+        patterns.append(f"Daily habits remained stable within normal baseline margins ({sleep_hrs:.1f}h sleep, {screen_hrs:.1f}h screen).")
+
+    recommendations = [
+        f"Wind down screens 30 minutes before sleep to elevate deep sleep consistency (aim for 7.5h).",
+        f"Schedule 1 morning Pomodoro study sprint before checking social media feeds.",
+        f"Maintain daily step movement above 7,000 steps to keep energy levels elevated.",
+    ]
+
+    summary_text = (
+        f"On {date_str}, you logged {sleep_hrs:.1f} hours of sleep and {screen_hrs:.1f} hours of total screen time. "
+        f"You achieved {study_hrs:.1f} hours of focused study across {len(sessions)} tracked sessions and accumulated {steps:,} steps. "
+        f"Your current lifestyle score stands at {lifestyle_score:.1f}/100."
+    )
+
+    return {
+        "daily_summary": summary_text,
+        "behavioral_patterns": patterns,
+        "future_delta_explanation": (
+            f"Adopting the improved regimen lifts your projected CGPA from {cgpa_cur:.2f} to {cgpa_imp:.2f} "
+            f"(+{cgpa_gain:.2f} points) and lowers projected burnout risk to {imp_metrics.get('burnout_risk', 20):.0f}%."
+        ),
+        "actionable_recommendations": recommendations,
+        "digital_twin_status": twin_status,
+        "burnout_alert": burnout_flag,
+        "generated_by": "procedural_habit_intelligence",
+    }
+
