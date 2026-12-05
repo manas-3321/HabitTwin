@@ -55,6 +55,16 @@ export default function ActivityScreen() {
         </Text>
       </View>
 
+      {steps === 0 && activeMins === 0 ? (
+        <EmptyState
+          icon="🏃"
+          title="No Activity Recorded Today"
+          description="Verify Health Connect permissions or sync your fitness tracker to track steps and workouts."
+          actionLabel="Sync Activity Now"
+          onAction={triggerSync}
+        />
+      ) : null}
+
       {/* Grid of Movement Indicators */}
       <View style={styles.gridRow}>
         <View style={styles.gridCard}>
