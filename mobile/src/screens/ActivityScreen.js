@@ -8,18 +8,21 @@ import {
 import { COLORS } from '../context/ThemeContext';
 import { useHabit } from '../context/HabitContext';
 import SourceBadge from '../components/SourceBadge';
+import EmptyState from '../components/EmptyState';
 
 export default function ActivityScreen() {
-  const { dailySummary } = useHabit();
+  const { dailySummary, triggerSync } = useHabit();
 
   const summary = dailySummary || {
     steps: 8420,
     physical_activity_minutes: 45.0,
     activity_source: 'AUTOMATIC_HEALTH_CONNECT',
+    workout_types: [],
   };
 
   const steps = summary.steps || 0;
   const activeMins = summary.physical_activity_minutes || 0;
+  const workoutTypes = summary.workout_types || [];
   const calories = Math.round(activeMins * 8.5); // ~380 kcal
   const distanceKm = (steps * 0.00075).toFixed(2); // ~6.3 km
 
@@ -72,6 +75,20 @@ export default function ActivityScreen() {
           <Text style={styles.gridLabel}>Est. Distance</Text>
         </View>
       </View>
+
+      {/* Recorded Workout Types */}
+      {workoutTypes.length > 0 ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>🏋️ Recorded Workout Types</Text>
+          <View style={styles.workoutRow}>
+            {workoutTypes.map((wt, idx) => (
+              <View key={idx} style={styles.workoutPill}>
+                <Text style={styles.workoutText}>{wt}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      ) : null}
 
       {/* Exercise Impact on Student Academic Performance */}
       <View style={styles.card}>
@@ -239,5 +256,23 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: COLORS.textMuted,
     lineHeight: 16,
+  },
+  workoutRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  workoutPill: {
+    backgroundColor: 'rgba(16, 185, 129, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.3)',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  workoutText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#6EE7B7',
   },
 });
