@@ -50,3 +50,16 @@ export function getLocalDateIso(date = new Date()) {
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
+
+/**
+ * Maps a 0-100 consistency score to a human-readable tier label.
+ * @param {number} score
+ * @returns {{ label: string, color: string }}
+ */
+export function getConsistencyLabel(score) {
+  const val = Number(score) || 0;
+  if (val >= 85) return { label: 'Highly Consistent', color: '#10B981' };
+  if (val >= 70) return { label: 'Steady Rhythm', color: '#3B82F6' };
+  if (val >= 50) return { label: 'Moderate Drift', color: '#F59E0B' };
+  return { label: 'Irregular Schedule', color: '#EF4444' };
+}
