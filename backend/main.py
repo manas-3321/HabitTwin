@@ -971,6 +971,20 @@ def record_study_session(
     return StudySessionData(**saved)
 
 
+@app.get("/api/mobile/study-sessions", response_model=List[StudySessionData], tags=["Mobile"])
+def list_study_sessions(
+    date: Optional[str] = Query(None, description="Optional YYYY-MM-DD filter"),
+    current_user: Optional[UserRecord] = Depends(get_current_user_optional),
+    m_db: JsonMobileDB = Depends(get_mobile_db),
+):
+    """
+    Lists recorded Pomodoro and deep-work focus study sessions for the user.
+    """
+    user_id = current_user.id if current_user else 0
+    sessions = m_db.get_study_sessions(user_id, target_date=date)
+    return [StudySessionData(**s) for s in sessions]
+
+
 @app.get("/api/mobile/sync-history", response_model=List[MobileSyncHistoryItem], tags=["Mobile"])
 def get_mobile_sync_history(
     limit: int = Query(50, ge=1, le=200),
