@@ -887,10 +887,11 @@ def generate_mobile_habit_insights(
         f"Maintain daily step movement above 7,000 steps to keep energy levels elevated.",
     ]
 
+    reliability_idx = float(summary.get("reliability_index", 75.0))
     summary_text = (
         f"On {date_str}, you logged {sleep_hrs:.1f} hours of sleep and {screen_hrs:.1f} hours of total screen time. "
         f"You achieved {study_hrs:.1f} hours of focused study across {len(sessions)} tracked sessions and accumulated {steps:,} steps. "
-        f"Your current lifestyle score stands at {lifestyle_score:.1f}/100."
+        f"Your current lifestyle score stands at {lifestyle_score:.1f}/100 (telemetry reliability: {reliability_idx:.0f}%)."
     )
 
     return {
