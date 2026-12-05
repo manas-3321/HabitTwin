@@ -590,9 +590,12 @@ class MobileDailySummary(BaseModel):
     screen_time_source: str
     sleep_hours: float
     sleep_source: str
+    sleep_start_time: Optional[str] = None
+    sleep_end_time: Optional[str] = None
     steps: int
     physical_activity_minutes: float
     activity_source: str
+    workout_types: List[str] = Field(default_factory=list)
     study_hours: float
     study_source: str
     daily_spending: float
