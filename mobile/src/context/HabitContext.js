@@ -20,6 +20,7 @@ export const HabitProvider = ({ children }) => {
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncTime, setLastSyncTime] = useState(null);
   const [pendingOfflineCount, setPendingOfflineCount] = useState(0);
+  const [syncHistory, setSyncHistory] = useState([]);
 
   useEffect(() => {
     loadInitialData();
@@ -121,6 +122,15 @@ export const HabitProvider = ({ children }) => {
     setPendingOfflineCount(count);
   };
 
+  const refreshSyncHistory = async (limit = 20) => {
+    try {
+      const history = await ApiService.getSyncHistory(limit);
+      setSyncHistory(Array.isArray(history) ? history : []);
+    } catch (err) {
+      console.warn('Sync history refresh warning:', err);
+    }
+  };
+
   const triggerSync = async () => {
     setIsSyncing(true);
     try {
@@ -145,8 +155,10 @@ export const HabitProvider = ({ children }) => {
         isSyncing,
         lastSyncTime,
         pendingOfflineCount,
+        syncHistory,
         refreshDailySummary,
         refreshPredictions,
+        refreshSyncHistory,
         triggerSync,
         checkPermissions,
       }}
