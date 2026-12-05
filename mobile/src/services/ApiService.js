@@ -89,6 +89,21 @@ class ApiService {
     }
   }
 
+  async requestWithRetry(endpoint, options = {}, attempts = API_CONFIG.retryAttempts) {
+    let lastError = null;
+    for (let i = 0; i < Math.max(1, attempts); i++) {
+      try {
+        return await this.request(endpoint, options);
+      } catch (err) {
+        lastError = err;
+        if (i < attempts - 1) {
+          await new Promise((resolve) => setTimeout(resolve, 400 * (i + 1)));
+        }
+      }
+    }
+    throw lastError;
+  }
+
   // --- Auth Endpoints ---
   async login(email, password) {
     const data = await this.request('/api/auth/login', {
