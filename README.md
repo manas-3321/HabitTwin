@@ -91,11 +91,12 @@ HabitTwin/
 ├── backend/
 │   ├── main.py                 # FastAPI application and API routes
 │   ├── analysis.py             # Behavioral analytics
-│   ├── predictive_engine.py   # Predictive models and simulations
-│   ├── llm_service.py          # Future-self letter generation
-│   ├── json_db.py              # JSON persistence layer
+│   ├── predictive_engine.py    # Predictive models and simulations
+│   ├── llm_service.py          # Future-self letter & mobile insights generation
+│   ├── json_db.py              # JSON persistence layer (habits, users, mobile telemetry)
 │   ├── schemas.py              # Request/response validation
 │   ├── seed_data.py            # Demo data generator
+│   ├── test_mobile_backend.py  # Mobile API integration test suite
 │   └── requirements.txt        # Python dependencies
 │
 ├── frontend/
@@ -103,6 +104,12 @@ HabitTwin/
 │   │   ├── api/                # Backend API client
 │   │   └── components/         # Dashboard and UI components
 │   ├── index.html
+│   └── package.json
+│
+├── mobile/
+│   ├── android/                # Kotlin native modules (UsageStats, HealthConnect, WorkManager)
+│   ├── src/                    # 13 React Native screens, services, and state contexts
+│   ├── app.json
 │   └── package.json
 │
 └── render.yaml                 # Render deployment configuration
