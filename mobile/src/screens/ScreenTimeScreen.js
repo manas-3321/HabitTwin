@@ -10,7 +10,10 @@ import {
 import { COLORS } from '../context/ThemeContext';
 import { useHabit } from '../context/HabitContext';
 import SourceBadge from '../components/SourceBadge';
+import EmptyState from '../components/EmptyState';
 import UsageStatsService from '../services/UsageStatsService';
+import { APP_CATEGORIES, getCategoryMeta } from '../constants/categories';
+import { formatDurationMinutes } from '../utils/formatters';
 
 export default function ScreenTimeScreen() {
   const { dailySummary, refreshDailySummary } = useHabit();
@@ -76,15 +79,15 @@ export default function ScreenTimeScreen() {
         <View style={styles.breakdownRow}>
           <View style={styles.categoryItem}>
             <Text style={styles.catDotSocial}>● Social</Text>
-            <Text style={styles.catVal}>{Math.round(socialMins)}m</Text>
+            <Text style={styles.catVal}>{formatDurationMinutes(socialMins)}</Text>
           </View>
           <View style={styles.categoryItem}>
             <Text style={styles.catDotStudy}>● Study/Work</Text>
-            <Text style={styles.catVal}>{Math.round(studyMins)}m</Text>
+            <Text style={styles.catVal}>{formatDurationMinutes(studyMins)}</Text>
           </View>
           <View style={styles.categoryItem}>
             <Text style={styles.catDotEnt}>● Media</Text>
-            <Text style={styles.catVal}>{Math.round(entertainmentMins)}m</Text>
+            <Text style={styles.catVal}>{formatDurationMinutes(entertainmentMins)}</Text>
           </View>
         </View>
       </View>
@@ -96,18 +99,7 @@ export default function ScreenTimeScreen() {
       </View>
 
       {appUsage.map((app, index) => {
-        let catColor = COLORS.textSubtle;
-        let catBg = 'rgba(255,255,255,0.06)';
-        if (app.category === 'education' || app.category === 'productivity') {
-          catColor = '#6EE7B7';
-          catBg = 'rgba(16, 185, 129, 0.15)';
-        } else if (app.category === 'social_media') {
-          catColor = '#FCA5A5';
-          catBg = 'rgba(239, 68, 68, 0.15)';
-        } else if (app.category === 'entertainment') {
-          catColor = '#C4B5FD';
-          catBg = 'rgba(139, 92, 246, 0.15)';
-        }
+        const meta = getCategoryMeta(app.category);
 
         return (
           <TouchableOpacity
@@ -122,15 +114,15 @@ export default function ScreenTimeScreen() {
 
             <View style={styles.appMeta}>
               <Text style={styles.appName}>{app.app_name || app.package_name}</Text>
-              <View style={[styles.catBadge, { backgroundColor: catBg }]}>
-                <Text style={[styles.catBadgeText, { color: catColor }]}>
-                  {app.category?.toUpperCase() || 'OTHER'}
+              <View style={[styles.catBadge, { backgroundColor: meta.bgColor }]}>
+                <Text style={[styles.catBadgeText, { color: meta.color }]}>
+                  {meta.shortLabel}
                 </Text>
               </View>
             </View>
 
             <View style={styles.usageCol}>
-              <Text style={styles.usageMinutes}>{Math.round(app.usage_minutes || 0)} min</Text>
+              <Text style={styles.usageMinutes}>{formatDurationMinutes(app.usage_minutes)}</Text>
               <Text style={styles.launchCount}>{app.launch_count || 0} launches</Text>
             </View>
           </TouchableOpacity>
