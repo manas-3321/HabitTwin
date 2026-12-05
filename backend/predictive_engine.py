@@ -622,17 +622,17 @@ def run_predictive_simulation(
     if logs:
         # Robust metric extraction: isolate valid measurements and never treat unobserved/missing metrics as 0
         valid_sleep = [float(l.sleep_hours) for l in logs if l.sleep_hours is not None and float(l.sleep_hours) > 0.0]
-        mean_sleep = float(np.mean(valid_sleep)) if valid_sleep else 7.0
+        mean_sleep = min(14.0, max(3.0, float(np.mean(valid_sleep)))) if valid_sleep else 7.0
 
         valid_screen = [float(l.screen_time_hours) for l in logs if l.screen_time_hours is not None and float(l.screen_time_hours) >= 0.0]
-        mean_screen = float(np.mean(valid_screen)) if valid_screen else 4.5
+        mean_screen = min(20.0, max(0.0, float(np.mean(valid_screen)))) if valid_screen else 4.5
 
         # Differentiate between unobserved exercise and genuine rest days (0 mins)
         valid_activity = [float(l.physical_activity_minutes) for l in logs if l.physical_activity_minutes is not None and float(l.physical_activity_minutes) >= 0.0]
-        mean_activity = float(np.mean(valid_activity)) if valid_activity else 30.0
+        mean_activity = min(360.0, max(0.0, float(np.mean(valid_activity)))) if valid_activity else 30.0
 
         valid_study = [float(l.study_hours) for l in logs if l.study_hours is not None and float(l.study_hours) >= 0.0]
-        mean_study = float(np.mean(valid_study)) if valid_study else 3.0
+        mean_study = min(16.0, max(0.0, float(np.mean(valid_study)))) if valid_study else 3.0
 
         valid_spending = [float(l.total_spending) for l in logs if l.total_spending is not None and float(l.total_spending) >= 0.0]
         mean_spending = float(np.mean(valid_spending)) if valid_spending else 150.0
