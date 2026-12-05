@@ -438,6 +438,13 @@ class AppUsageItem(BaseModel):
     usage_minutes: float = Field(0.0, ge=0.0)
     launch_count: int = Field(0, ge=0)
 
+    @field_validator("category")
+    @classmethod
+    def normalize_category(cls, v: str) -> str:
+        allowed = {"productivity", "education", "social_media", "entertainment", "other"}
+        clean = str(v or "other").strip().lower()
+        return clean if clean in allowed else "other"
+
 
 class ScreenTimeData(BaseModel):
     """Aggregated phone usage metrics from Android UsageStatsManager."""
