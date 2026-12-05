@@ -794,9 +794,9 @@ def generate_mobile_habit_insights(
     act_mins = float(summary.get("physical_activity_minutes", 30.0))
     study_hrs = float(summary.get("study_hours", 2.5))
     spending = float(summary.get("daily_spending", 120.0))
-    sessions = summary.get("recent_study_sessions", [])
-    top_apps = summary.get("top_apps", [])
-    most_used = top_apps[0].get("app_name") if top_apps else "None logged"
+    sessions = summary.get("recent_study_sessions") or []
+    top_apps = [a for a in (summary.get("top_apps") or []) if isinstance(a, dict)]
+    most_used = (top_apps[0].get("app_name") or top_apps[0].get("package_name") or "None logged") if top_apps else "None logged"
 
     # Screen breakdown
     social_mins = sum(float(a.get("usage_minutes", 0.0)) for a in top_apps if a.get("category") == "social_media")
