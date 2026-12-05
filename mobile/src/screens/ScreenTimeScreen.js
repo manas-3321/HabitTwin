@@ -98,6 +98,14 @@ export default function ScreenTimeScreen() {
         <Text style={styles.tapHint}>Tap app to re-categorize</Text>
       </View>
 
+      {appUsage.length === 0 ? (
+        <EmptyState
+          icon="📱"
+          title="No App Usage Recorded Yet"
+          description="Grant Usage Access in Permissions and tap Sync Now to view app-wise screen time."
+        />
+      ) : null}
+
       {appUsage.map((app, index) => {
         const meta = getCategoryMeta(app.category);
 
