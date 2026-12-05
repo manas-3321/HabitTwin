@@ -164,6 +164,19 @@ class ApiService {
     });
   }
 
+  async getStudySessions(dateStr = null) {
+    const query = dateStr ? `?date=${encodeURIComponent(dateStr)}` : '';
+    return this.request(`/api/mobile/study-sessions${query}`);
+  }
+
+  async saveFinancialEntry(dateStr, financialData) {
+    return this.syncTelemetry({
+      date: dateStr,
+      financial: financialData,
+      sync_mode: 'manual_refresh',
+    });
+  }
+
   async getSyncHistory(limit = 30) {
     return this.request(`/api/mobile/sync-history?limit=${limit}`);
   }
