@@ -620,32 +620,60 @@ def run_predictive_simulation(
     horizon_months = 60 if horizon == "5_years" else 6
 
     if logs:
-        user_features = np.array([
-            [
-                float(log.sleep_hours or 0.0),
-                float(log.screen_time_hours or 0.0),
-                float(log.physical_activity_minutes or 0.0),
-                float(log.study_hours or 0.0),
-            ]
-            for log in logs
-        ])
-        spending_arr = np.array([float(log.total_spending or 0.0) for log in logs])
+        # Robust metric extraction: isolate valid measurements and never treat unobserved/missing metrics as 0
+        valid_sleep = [float(l.sleep_hours) for l in logs if l.sleep_hours is not None and float(l.sleep_hours) > 0.0]
+        mean_sleep = float(np.mean(valid_sleep)) if valid_sleep else 7.0
+
+        valid_screen = [float(l.screen_time_hours) for l in logs if l.screen_time_hours is not None and float(l.screen_time_hours) >= 0.0]
+        mean_screen = float(np.mean(valid_screen)) if valid_screen else 4.5
+
+        # Differentiate between unobserved exercise and genuine rest days (0 mins)
+        valid_activity = [float(l.physical_activity_minutes) for l in logs if l.physical_activity_minutes is not None and float(l.physical_activity_minutes) >= 0.0]
+        mean_activity = float(np.mean(valid_activity)) if valid_activity else 30.0
+
+        valid_study = [float(l.study_hours) for l in logs if l.study_hours is not None and float(l.study_hours) >= 0.0]
+        mean_study = float(np.mean(valid_study)) if valid_study else 3.0
+
+        valid_spending = [float(l.total_spending) for l in logs if l.total_spending is not None and float(l.total_spending) >= 0.0]
+        mean_spending = float(np.mean(valid_spending)) if valid_spending else 150.0
+
+        # Construct feature matrix using imputed valid averages for individually unobserved slots
+        feature_rows = []
+        for l in logs:
+            s_val = float(l.sleep_hours) if (l.sleep_hours is not None and float(l.sleep_hours) > 0.0) else mean_sleep
+            sc_val = float(l.screen_time_hours) if (l.screen_time_hours is not None and float(l.screen_time_hours) >= 0.0) else mean_screen
+            act_val = float(l.physical_activity_minutes) if (l.physical_activity_minutes is not None and float(l.physical_activity_minutes) >= 0.0) else mean_activity
+            st_val = float(l.study_hours) if (l.study_hours is not None and float(l.study_hours) >= 0.0) else mean_study
+            feature_rows.append([s_val, sc_val, act_val, st_val])
+
+        user_features = np.array(feature_rows)
+
+        # Telemetry verification & reliability tracking
+        synced_count = sum(1 for l in logs if "Mobile Telemetry" in (getattr(l, "notes", "") or ""))
+        reliability = round(min(100.0, 50.0 + ((synced_count / max(1, len(logs))) * 50.0)), 1)
 
         baseline_habits = {
-            "sleep_hours": round(float(np.mean(user_features[:, 0])), 1),
-            "screen_time_hours": round(float(np.mean(user_features[:, 1])), 1),
-            "physical_activity_minutes": round(float(np.mean(user_features[:, 2])), 1),
-            "study_hours": round(float(np.mean(user_features[:, 3])), 1),
-            "daily_spending": round(float(np.mean(spending_arr)), 2),
+            "sleep_hours": round(mean_sleep, 1),
+            "screen_time_hours": round(mean_screen, 1),
+            "physical_activity_minutes": round(mean_activity, 1),
+            "study_hours": round(mean_study, 1),
+            "daily_spending": round(mean_spending, 2),
+            "reliability_score": reliability,
+            "automated_synced_days": synced_count,
+            "total_observed_days": len(logs),
         }
     else:
         user_features = None
+        reliability = 50.0
         baseline_habits = {
             "sleep_hours": 6.2,
             "screen_time_hours": 6.5,
             "physical_activity_minutes": 20.0,
             "study_hours": 2.2,
             "daily_spending": 380.0,
+            "reliability_score": 50.0,
+            "automated_synced_days": 0,
+            "total_observed_days": 0,
         }
 
     # Scenario A: Current Path
@@ -729,4 +757,5 @@ def run_predictive_simulation(
         scenario_b_improved=scenario_b,
         scenario_custom=scenario_custom,
         delta_summary=delta_summary,
+        reliability_score=reliability,
     )
