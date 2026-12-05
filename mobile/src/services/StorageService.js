@@ -51,6 +51,18 @@ class StorageService {
     delete this.memoryStore[key];
   }
 
+  async hasKey(key) {
+    const val = await this.getItem(key);
+    return val !== null && val !== undefined;
+  }
+
+  async mergeObject(key, partialObj) {
+    const current = (await this.getItem(key)) || {};
+    const merged = { ...(typeof current === 'object' ? current : {}), ...partialObj };
+    await this.setItem(key, merged);
+    return merged;
+  }
+
   async clear() {
     try {
       await AsyncStorage.clear();
