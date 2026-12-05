@@ -751,6 +751,8 @@ class JsonMobileDB:
                     d["device_id"] = payload["device_id"]
                 if payload.get("device_model"):
                     d["device_model"] = payload["device_model"]
+                if fin_data and fin_data.get("monthly_allowance") is not None:
+                    d["monthly_allowance"] = float(fin_data["monthly_allowance"])
                 devices[i] = d
                 break
         self._write_file(MOBILE_DEVICES_PATH, devices)
@@ -829,6 +831,9 @@ class JsonMobileDB:
         ))), 1)
 
         last_sync = matching_sync.get("timestamp") if matching_sync else None
+        dev_info = self.get_device_info(user_id)
+        monthly_allowance = float(dev_info.get("monthly_allowance", 15000.0))
+        monthly_savings_est = round(monthly_allowance - (daily_spending * 30.0), 2)
 
         return {
             "date": clean_date,
@@ -845,6 +850,8 @@ class JsonMobileDB:
             "study_hours": study_hours,
             "study_source": study_source,
             "daily_spending": daily_spending,
+            "monthly_allowance": monthly_allowance,
+            "monthly_savings_estimate": monthly_savings_est,
             "habit_consistency_score": consistency,
             "lifestyle_score": lifestyle_score,
             "top_apps": top_apps,
