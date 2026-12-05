@@ -599,6 +599,8 @@ class MobileDailySummary(BaseModel):
     study_hours: float
     study_source: str
     daily_spending: float
+    monthly_allowance: float = 15000.0
+    monthly_savings_estimate: float = 0.0
     habit_consistency_score: float
     lifestyle_score: float
     top_apps: List[AppUsageItem] = Field(default_factory=list)
