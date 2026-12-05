@@ -446,3 +446,57 @@ export async function replenishStreakFreeze(amount = 1, reason = 'reward') {
     message: `⚡ +${amount} Freeze added!`,
   };
 }
+
+// =====================================================================
+// Mobile Telemetry & Smartphone Intelligence API
+// =====================================================================
+
+export async function fetchMobileStatus() {
+  try {
+    return await request('/mobile/status');
+  } catch (err) {
+    console.warn('Failed to fetch mobile status:', err);
+    return {
+      connected: false,
+      permissions: {
+        usage_access_granted: false,
+        health_connect_granted: false,
+      },
+      active_integrations: [],
+    };
+  }
+}
+
+export async function fetchMobileSummary(dateStr = null) {
+  try {
+    const q = dateStr ? `?date=${encodeURIComponent(dateStr)}` : '';
+    return await request(`/mobile/summary${q}`);
+  } catch (err) {
+    console.warn('Failed to fetch mobile summary:', err);
+    return null;
+  }
+}
+
+export async function fetchMobileSyncHistory(limit = 20) {
+  try {
+    return await request(`/mobile/sync-history?limit=${limit}`);
+  } catch (err) {
+    console.warn('Failed to fetch mobile sync history:', err);
+    return [];
+  }
+}
+
+export async function fetchMobileAiInsights(dateStr = null) {
+  try {
+    const q = dateStr ? `?date=${encodeURIComponent(dateStr)}` : '';
+    return await request(`/mobile/ai-insights${q}`, { method: 'POST' });
+  } catch (err) {
+    console.warn('Failed to fetch AI insights:', err);
+    return null;
+  }
+}
+
+export async function deleteMobileTelemetry() {
+  return request('/mobile/data', { method: 'DELETE' });
+}
+
