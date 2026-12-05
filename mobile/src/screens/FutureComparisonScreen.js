@@ -224,6 +224,50 @@ export default function FutureComparisonScreen() {
           </View>
         </View>
 
+        {/* Slider 3: Screen Time */}
+        <View style={styles.sliderControl}>
+          <View style={styles.sliderHeader}>
+            <Text style={styles.sliderLabel}>Target Daily Screen Time</Text>
+            <Text style={styles.sliderValue}>{screenSlider.toFixed(1)} hrs</Text>
+          </View>
+          <View style={styles.stepBtnRow}>
+            <TouchableOpacity
+              style={styles.stepBtn}
+              onPress={() => setScreenSlider(Math.max(1.0, screenSlider - 0.5))}
+            >
+              <Text style={styles.stepBtnText}>- 30m</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.stepBtn}
+              onPress={() => setScreenSlider(Math.min(14.0, screenSlider + 0.5))}
+            >
+              <Text style={styles.stepBtnText}>+ 30m</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Slider 4: Exercise */}
+        <View style={styles.sliderControl}>
+          <View style={styles.sliderHeader}>
+            <Text style={styles.sliderLabel}>Target Daily Exercise</Text>
+            <Text style={styles.sliderValue}>{exerciseSlider.toFixed(0)} min</Text>
+          </View>
+          <View style={styles.stepBtnRow}>
+            <TouchableOpacity
+              style={styles.stepBtn}
+              onPress={() => setExerciseSlider(Math.max(0.0, exerciseSlider - 15))}
+            >
+              <Text style={styles.stepBtnText}>- 15m</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.stepBtn}
+              onPress={() => setExerciseSlider(Math.min(180.0, exerciseSlider + 15))}
+            >
+              <Text style={styles.stepBtnText}>+ 15m</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
         <TouchableOpacity
           style={styles.applyBtn}
           onPress={applyCustomWhatIf}
@@ -231,6 +275,17 @@ export default function FutureComparisonScreen() {
         >
           <Text style={styles.applyBtnText}>Recalculate Custom Projection ➔</Text>
         </TouchableOpacity>
+
+        {predictions?.scenario_custom?.metrics ? (
+          <View style={[styles.routineSummary, { marginTop: 14 }]}>
+            <Text style={[styles.routineTitle, { color: COLORS.primary }]}>
+              CUSTOM SCENARIO RESULT:
+            </Text>
+            <Text style={styles.routineText}>
+              CGPA: {predictions.scenario_custom.metrics.academic_gpa?.toFixed(2)} · Health: {predictions.scenario_custom.metrics.health_index?.toFixed(0)}/100 · Lifestyle: {predictions.scenario_custom.metrics.overall_lifestyle_score?.toFixed(0)}/100
+            </Text>
+          </View>
+        ) : null}
       </View>
     </ScrollView>
   );
