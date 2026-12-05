@@ -568,6 +568,25 @@ class JsonMobileDB:
         user_sessions.sort(key=lambda s: s.get("start_time", ""), reverse=True)
         return user_sessions
 
+    def delete_study_session(self, user_id: int, session_id: str) -> bool:
+        sessions = self._read_file(STUDY_SESSIONS_PATH)
+        target_session = None
+        remaining = []
+        for s in sessions:
+            if s.get("id") == session_id and s.get("user_id") in (user_id, 0, None):
+                target_session = s
+            else:
+                remaining.append(s)
+
+        if not target_session:
+            return False
+
+        self._write_file(STUDY_SESSIONS_PATH, remaining)
+        session_date = str(target_session.get("start_time", "")).split("T")[0]
+        if session_date:
+            self._update_daily_study_from_sessions(session_date, user_id)
+        return True
+
     def _update_daily_study_from_sessions(self, date_str: str, user_id: int):
         all_for_day = self.get_study_sessions(user_id, date_str)
         total_minutes = sum([float(s.get("duration_minutes", 0.0)) for s in all_for_day])
