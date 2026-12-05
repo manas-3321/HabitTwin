@@ -96,7 +96,15 @@ export default function SleepScreen() {
           >
             <Text style={styles.connectBtnText}>Configure Health Connect Permissions ➔</Text>
           </TouchableOpacity>
-        ) : null}
+        ) : (
+          <TouchableOpacity
+            style={styles.connectBtn}
+            onPress={triggerSync}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.connectBtnText}>🔄 Refresh Health Connect Sleep Data</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Scientific Distinction Notice */}
