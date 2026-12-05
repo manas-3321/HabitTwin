@@ -14,16 +14,18 @@ import { useHabit } from '../context/HabitContext';
 import ApiService from '../services/ApiService';
 import UsageStatsService from '../services/UsageStatsService';
 import HealthConnectService from '../services/HealthConnectService';
+import { formatShortTime } from '../utils/formatters';
 
 export default function PrivacySettingsScreen({ navigation }) {
   const { user, logout } = useAuth();
-  const { permissions, checkPermissions, refreshDailySummary } = useHabit();
+  const { permissions, syncHistory, refreshSyncHistory, refreshDailySummary } = useHabit();
 
   const [backendUrl, setBackendUrl] = useState('');
   const [saveMsg, setSaveMsg] = useState(null);
 
   useEffect(() => {
     loadSettings();
+    refreshSyncHistory(10);
   }, []);
 
   const loadSettings = async () => {
@@ -153,6 +155,26 @@ export default function PrivacySettingsScreen({ navigation }) {
         <Text style={styles.manifestoItem}>
           • Encrypted Transport: All telemetry communication is cryptographically protected.
         </Text>
+      </View>
+
+      {/* Sync Audit History */}
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>🕒 Recent Synchronization Audit Log</Text>
+        {(syncHistory && syncHistory.length > 0) ? (
+          syncHistory.slice(0, 5).map((item, idx) => (
+            <View key={item.sync_id || idx} style={styles.permRow}>
+              <View style={styles.permTextCol}>
+                <Text style={styles.permName}>{item.date} · {item.sync_mode}</Text>
+                <Text style={styles.permDesc}>
+                  Updated: {(item.records_updated || []).join(', ') || 'telemetry'}
+                </Text>
+              </View>
+              <Text style={styles.permDesc}>{formatShortTime(item.timestamp)}</Text>
+            </View>
+          ))
+        ) : (
+          <Text style={styles.cardDesc}>No synchronization events logged yet.</Text>
+        )}
       </View>
 
       {/* 1-Click Permanent Telemetry Wipe */}
