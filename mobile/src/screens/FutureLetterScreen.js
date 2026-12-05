@@ -24,12 +24,23 @@ export default function FutureLetterScreen() {
   const generateLetter = async () => {
     setLoading(true);
     try {
+      const currentHabits = dailySummary
+        ? {
+            sleep_hours: dailySummary.sleep_hours || 7.0,
+            screen_time_hours: dailySummary.screen_time_hours || 4.5,
+            physical_activity_minutes: dailySummary.physical_activity_minutes || 30.0,
+            study_hours: dailySummary.study_hours || 3.0,
+            daily_spending: dailySummary.daily_spending || 150.0,
+          }
+        : null;
+
       const payload = {
         scenario: 'improved',
         horizon: horizon,
         tone: tone,
         user_name: user?.name || 'Explorer',
         user_focus: 'balanced',
+        current_habits: currentHabits,
         streak_days: user?.current_streak || 150,
       };
       const res = await ApiService.getFutureLetter(payload);
