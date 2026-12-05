@@ -171,7 +171,17 @@ npm run dev
 
 Open the Vite URL shown in your terminal (usually `http://localhost:5173`).
 
-### 4. Optional: Enable AI-generated letters
+### 4. Start the Android Mobile App (Optional)
+
+See [mobile/README.md](mobile/README.md) for full Android SDK and physical-device setup instructions:
+
+```bash
+cd mobile
+npm install
+npx react-native run-android
+```
+
+### 5. Optional: Enable AI-generated letters & insights
 
 The future-self letter feature works without an API key using the built-in narrative fallback. To enable Anthropic Claude, create `backend/.env`:
 
