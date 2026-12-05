@@ -41,3 +41,12 @@ cd mobile/android
 | `health.READ_DISTANCE` | Health Connect | Read distance covered during activity |
 | `INTERNET` / `ACCESS_NETWORK_STATE` | Network | Synchronize telemetry with HabitTwin FastAPI backend |
 | `POST_NOTIFICATIONS` | Android 13+ | Notify when study Pomodoro timers complete |
+
+## Physical-Device Testing Checklist
+
+1. Enable USB debugging and verify device via `adb devices`.
+2. Set your PC LAN IP (`http://<LAN_IP>:8000`) under **Sensors -> Privacy & Wipe -> Backend Server Connection**.
+3. Grant **Usage Access** in Android Settings and verify app duration & launch counts on Screen Time screen.
+4. Grant **Health Connect** permissions and verify sleep and step records sync with `AUTOMATIC_HEALTH_CONNECT` badges.
+5. Complete a Pomodoro session and verify `/api/mobile/study-session` updates daily study hours.
+6. Toggle Airplane Mode, trigger **Sync Now**, restore connectivity, and confirm WorkManager flushes the offline queue without duplicates.
