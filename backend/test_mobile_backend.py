@@ -219,8 +219,23 @@ def test_offline_catchup_deduplication():
     assert second.json()["status"] == "deduplicated"
 
 
+def test_permission_revocation_handling():
+    res = client.post("/api/mobile/permissions", json={
+        "device_id": "revocation_test_device",
+        "usage_access_granted": False,
+        "health_connect_granted": False,
+    })
+    assert res.status_code == 200
+    status_res = client.get("/api/mobile/status")
+    assert status_res.status_code == 200
+    active = status_res.json()["active_integrations"]
+    assert "usage_stats_manager" not in active
+    assert "health_connect" not in active
+
+
 if __name__ == "__main__":
     test_full_mobile_suite()
     test_study_session_list_and_delete()
     test_routine_consistency_endpoint()
     test_offline_catchup_deduplication()
+    test_permission_revocation_handling()
