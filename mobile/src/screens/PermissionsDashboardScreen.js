@@ -112,13 +112,15 @@ export default function PermissionsDashboardScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Permission 3: WorkManager Background */}
+      {/* Permission 3: WorkManager Background & Battery Optimization */}
       <View style={styles.card}>
         <View style={styles.topRow}>
           <Text style={styles.icon}>🔄</Text>
           <View style={styles.textCol}>
-            <Text style={styles.permName}>Background WorkManager Execution</Text>
-            <Text style={styles.statusLabel}>Status: ✅ ACTIVE</Text>
+            <Text style={styles.permName}>Background WorkManager & Battery</Text>
+            <Text style={styles.statusLabel}>
+              Status: {permissions.battery_optimization_exempt ? '✅ UNRESTRICTED' : '✅ STANDBY (OPTIMIZED)'}
+            </Text>
           </View>
         </View>
 
