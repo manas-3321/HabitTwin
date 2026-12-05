@@ -73,12 +73,14 @@ Predictive Simulation Engine
 
 | Layer | Technologies |
 |---|---|
-| Frontend | React 18, Vite |
+| Web Frontend | React 18, Vite |
+| Mobile App | React Native, Kotlin Native Modules |
+| Android Sensors | UsageStatsManager, Health Connect, WorkManager |
 | UI & Visualization | Tailwind CSS, Framer Motion, Recharts, Lucide React |
 | Backend API | Python, FastAPI, Pydantic |
 | Data & Modeling | NumPy, Pandas, scikit-learn (Ridge Regression) |
 | Statistical Analysis | Statsmodels |
-| AI Narrative | Anthropic Claude API with local fallback |
+| AI Narrative & Coaching | Google Gemini API / Anthropic Claude API with local fallback |
 | Data Persistence | JSON file-based storage |
 | Deployment | Vercel (frontend), Render (backend) |
 
