@@ -4,6 +4,7 @@ import UsageStatsService from './UsageStatsService';
 import HealthConnectService from './HealthConnectService';
 import StorageService from './StorageService';
 import { API_CONFIG } from '../config/apiConfig';
+import { getLocalDateIso } from '../utils/formatters';
 
 const { BackgroundSyncModule } = NativeModules;
 
@@ -47,7 +48,7 @@ class SyncEngine {
     this.isSyncing = true;
     this.notifyListeners({ syncing: true, phase: 'collecting_telemetry' });
 
-    const targetDate = dateStr || new Date().toISOString().split('T')[0];
+    const targetDate = dateStr || getLocalDateIso();
 
     try {
       // 1. Collect screen time
@@ -159,6 +160,11 @@ class SyncEngine {
   async getPendingOfflineCount() {
     const queue = (await StorageService.getItem(API_CONFIG.storageKeys.OFFLINE_QUEUE)) || [];
     return queue.length;
+  }
+
+  async savePendingFinancialEntry(financialData) {
+    await StorageService.setItem(API_CONFIG.storageKeys.PENDING_FINANCIAL, financialData);
+    return this.performFullSync();
   }
 }
 
