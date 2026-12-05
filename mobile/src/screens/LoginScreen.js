@@ -105,6 +105,8 @@ export default function LoginScreen({ onAuthenticated }) {
               onChangeText={setEmail}
               keyboardType="email-address"
               autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="next"
             />
           </View>
 
@@ -117,6 +119,8 @@ export default function LoginScreen({ onAuthenticated }) {
               value={password}
               onChangeText={setPassword}
               secureTextEntry
+              returnKeyType="done"
+              onSubmitEditing={handleSubmit}
             />
           </View>
 
