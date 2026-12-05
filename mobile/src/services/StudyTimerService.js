@@ -142,6 +142,11 @@ class StudyTimerService {
     this.distractionsCount += 1;
     this.notify();
   }
+
+  async getSessionHistory() {
+    const local = (await StorageService.getItem(API_CONFIG.storageKeys.SAVED_STUDY_SESSIONS)) || [];
+    return Array.isArray(local) ? local : [];
+  }
 }
 
 export default new StudyTimerService();
