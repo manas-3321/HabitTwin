@@ -942,6 +942,18 @@ def update_mobile_permissions(
     return MobilePermissionsStatus(**updated_device.get("permissions", {}))
 
 
+def _parse_target_date(date_param: Optional[str]) -> str:
+    if not date_param:
+        return datetime.utcnow().date().isoformat()
+    clean = date_param.split("T")[0].strip()
+    try:
+        from datetime import date as dt_date
+        dt_date.fromisoformat(clean)
+        return clean
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Date must be in ISO format YYYY-MM-DD")
+
+
 @app.get("/api/mobile/summary", response_model=MobileDailySummary, tags=["Mobile"])
 def get_mobile_daily_summary(
     date: Optional[str] = Query(None, description="Target date in YYYY-MM-DD format (defaults to today)"),
@@ -952,7 +964,7 @@ def get_mobile_daily_summary(
     Retrieves full daily lifestyle summary, app usage breakdowns, and data source indicators.
     """
     user_id = current_user.id if current_user else 0
-    target_date = date.split("T")[0] if date else datetime.utcnow().date().isoformat()
+    target_date = _parse_target_date(date)
     summary = m_db.get_daily_summary(user_id, target_date)
     return MobileDailySummary(**summary)
 
