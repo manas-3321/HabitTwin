@@ -7,6 +7,11 @@
 export const DEFAULT_DEV_API = 'http://10.0.2.2:8000';
 export const DEFAULT_PROD_API = 'https://habittwin.onrender.com';
 
+export const BACKEND_PRESETS = [
+  { label: 'Android Emulator', url: DEFAULT_DEV_API },
+  { label: 'Cloud Production', url: DEFAULT_PROD_API },
+];
+
 export const API_CONFIG = {
   timeoutMs: 15000,
   retryAttempts: 3,
