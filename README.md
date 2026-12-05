@@ -210,6 +210,14 @@ The FastAPI backend exposes the following main endpoints:
 | GET | `/api/analysis` | Get behavioral analytics |
 | POST | `/api/predict` | Generate future simulations |
 | POST | `/api/future-letter` | Generate a future-self letter |
+| GET | `/api/mobile/status` | Check smartphone connection & sync health |
+| POST | `/api/mobile/sync` | Ingest smartphone telemetry payload |
+| GET / POST | `/api/mobile/permissions` | Read or update device permission statuses |
+| GET | `/api/mobile/summary` | Get daily mobile summary with source tags |
+| POST | `/api/mobile/study-session` | Record a Pomodoro / deep-work study session |
+| GET | `/api/mobile/sync-history` | Retrieve mobile sync audit log |
+| POST | `/api/mobile/ai-insights` | Generate Gemini AI behavioral insights |
+| DELETE | `/api/mobile/data` | Erase user mobile telemetry data |
 
 Full request and response schemas are available through the interactive Swagger UI at `/docs`.
 
