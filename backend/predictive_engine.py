@@ -660,6 +660,7 @@ def run_predictive_simulation(
             "daily_spending": round(mean_spending, 2),
             "reliability_score": reliability,
             "automated_synced_days": synced_count,
+            "manual_observed_days": max(0, len(logs) - synced_count),
             "total_observed_days": len(logs),
         }
     else:
@@ -673,6 +674,7 @@ def run_predictive_simulation(
             "daily_spending": 380.0,
             "reliability_score": 50.0,
             "automated_synced_days": 0,
+            "manual_observed_days": 0,
             "total_observed_days": 0,
         }
 
