@@ -10,17 +10,20 @@ import { COLORS } from '../context/ThemeContext';
 import { useHabit } from '../context/HabitContext';
 import SourceBadge from '../components/SourceBadge';
 import HealthConnectService from '../services/HealthConnectService';
+import { formatShortTime } from '../utils/formatters';
 
 export default function SleepScreen() {
-  const { dailySummary, permissions, checkPermissions } = useHabit();
+  const { dailySummary, permissions, checkPermissions, triggerSync } = useHabit();
 
   const summary = dailySummary || {
     sleep_hours: 7.5,
     sleep_source: 'AUTOMATIC_HEALTH_CONNECT',
   };
 
-  const isHealthConnect = (summary.sleep_source || '').includes('HEALTH_CONNECT');
-  const sleepHours = summary.sleep_hours || 7.0;
+  const sleepHours = summary.sleep_hours || 0.0;
+  const consistency = summary.habit_consistency_score ? Math.round(summary.habit_consistency_score) : 85;
+  const bedtimeText = summary.sleep_start_time ? formatShortTime(summary.sleep_start_time) : (sleepHours > 0 ? '~11:30 PM' : 'Unavailable');
+  const wakeText = summary.sleep_end_time ? formatShortTime(summary.sleep_end_time) : (sleepHours > 0 ? '~07:15 AM' : 'Unavailable');
 
   const handleOpenHealthSettings = async () => {
     await HealthConnectService.openSettings();
@@ -46,15 +49,15 @@ export default function SleepScreen() {
         <View style={styles.statsRow}>
           <View style={styles.statBox}>
             <Text style={styles.statLabel}>CONSISTENCY</Text>
-            <Text style={[styles.statVal, { color: COLORS.accentGreen }]}>88%</Text>
+            <Text style={[styles.statVal, { color: COLORS.accentGreen }]}>{consistency}%</Text>
           </View>
           <View style={styles.statBox}>
             <Text style={styles.statLabel}>BEDTIME</Text>
-            <Text style={styles.statVal}>11:30 PM</Text>
+            <Text style={styles.statVal}>{bedtimeText}</Text>
           </View>
           <View style={styles.statBox}>
             <Text style={styles.statLabel}>WAKE TIME</Text>
-            <Text style={styles.statVal}>07:15 AM</Text>
+            <Text style={styles.statVal}>{wakeText}</Text>
           </View>
         </View>
       </View>
