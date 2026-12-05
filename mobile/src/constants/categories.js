@@ -49,3 +49,12 @@ export const APP_CATEGORIES = {
 export function getCategoryMeta(categoryKey) {
   return APP_CATEGORIES[categoryKey] || APP_CATEGORIES.other;
 }
+
+export const DEFAULT_SUBJECTS = [
+  'General Study',
+  'Data Structures & Algorithms',
+  'Machine Learning & AI',
+  'Operating Systems',
+  'Calculus & Linear Algebra',
+  'Web & Mobile Development',
+];
