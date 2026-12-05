@@ -138,6 +138,16 @@ export default function ConnectionSetupScreen({ onProceedToDashboard }) {
         )}
       </TouchableOpacity>
 
+      <TouchableOpacity
+        style={[styles.testButton, { borderColor: COLORS.accentGreen, marginTop: 2 }]}
+        onPress={triggerSync}
+        activeOpacity={0.8}
+      >
+        <Text style={[styles.testButtonText, { color: COLORS.accentGreen }]}>
+          ⚡ Run Initial Telemetry Sync
+        </Text>
+      </TouchableOpacity>
+
       {/* Test Results Box */}
       {testResult ? (
         <View
