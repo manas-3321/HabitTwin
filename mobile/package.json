@@ -1,0 +1,29 @@
+{
+  "name": "habittwin-mobile",
+  "version": "2.0.0",
+  "description": "HabitTwin Smartphone Integration & Automated Habit Intelligence Mobile Application",
+  "main": "index.js",
+  "scripts": {
+    "start": "react-native start",
+    "android": "react-native run-android",
+    "ios": "react-native run-ios",
+    "test": "jest",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-native": "0.76.3",
+    "@react-native-async-storage/async-storage": "^2.1.0",
+    "react-native-safe-area-context": "^4.14.0",
+    "react-native-svg": "^15.9.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.2",
+    "@babel/preset-env": "^7.25.4",
+    "@babel/runtime": "^7.25.6",
+    "@react-native/babel-preset": "0.76.3",
+    "@react-native/metro-config": "0.76.3",
+    "metro-react-native-babel-preset": "^0.77.0"
+  },
+  "private": true
+}
