@@ -259,11 +259,12 @@ class PredictionRequest(BaseModel):
 class PredictionResponse(BaseModel):
     """Complete prediction payload comparing Scenario A, Scenario B, and What-If."""
     horizon: str
-    baseline_habits: Dict[str, float]
+    baseline_habits: Dict[str, Any]
     scenario_a_current: ScenarioDetails
     scenario_b_improved: ScenarioDetails
     scenario_custom: Optional[ScenarioDetails] = None
     delta_summary: Dict[str, float]
+    reliability_score: Optional[float] = 100.0
     disclaimer: str = (
         "Illustrative Simulation Disclaimer: HabitTwin predictions are algorithmic models "
         "designed for personal reflection and self-awareness. They do not constitute certified medical, "
@@ -423,4 +424,172 @@ class TinyFishResponse(BaseModel):
     result: Optional[Any] = None
     error: Optional[Any] = None
     message: Optional[str] = None
+
+
+# =====================================================================
+# 8. Mobile Integration & Telemetry Schemas
+# =====================================================================
+
+class AppUsageItem(BaseModel):
+    """Specific package usage stats collected via UsageStatsManager."""
+    package_name: str
+    app_name: str
+    category: str = Field("other", description="'productivity' | 'education' | 'social_media' | 'entertainment' | 'other'")
+    usage_minutes: float = Field(0.0, ge=0.0)
+    launch_count: int = Field(0, ge=0)
+
+
+class ScreenTimeData(BaseModel):
+    """Aggregated phone usage metrics from Android UsageStatsManager."""
+    total_screen_time_hours: float = Field(..., ge=0.0, le=24.0)
+    app_usage: List[AppUsageItem] = Field(default_factory=list)
+    social_media_minutes: float = Field(0.0, ge=0.0)
+    study_app_minutes: float = Field(0.0, ge=0.0)
+    entertainment_minutes: float = Field(0.0, ge=0.0)
+    most_used_app: Optional[str] = None
+    data_source: str = Field("AUTOMATIC_USAGE_STATS", description="'AUTOMATIC_USAGE_STATS' | 'MANUAL_ENTRY' | 'ESTIMATED'")
+
+
+class SleepSessionData(BaseModel):
+    """Sleep telemetry collected from Android Health Connect."""
+    start_time: Optional[str] = None
+    end_time: Optional[str] = None
+    duration_hours: float = Field(..., ge=0.0, le=24.0)
+    sleep_sessions_count: int = Field(1, ge=0)
+    sleep_consistency_score: Optional[float] = Field(None, ge=0.0, le=100.0)
+    stages_breakdown: Optional[Dict[str, float]] = None  # e.g., deep, light, rem, awake (hours)
+    data_source: str = Field("AUTOMATIC_HEALTH_CONNECT", description="'AUTOMATIC_HEALTH_CONNECT' | 'MANUAL_ENTRY' | 'ESTIMATED'")
+
+
+class HealthActivityData(BaseModel):
+    """Activity telemetry from Health Connect (steps, workouts, distance)."""
+    steps: int = Field(0, ge=0)
+    active_duration_minutes: float = Field(0.0, ge=0.0, le=720.0)
+    calories_burned: float = Field(0.0, ge=0.0)
+    distance_meters: float = Field(0.0, ge=0.0)
+    workout_types: List[str] = Field(default_factory=list)
+    exercise_sessions: List[Dict[str, Any]] = Field(default_factory=list)
+    data_source: str = Field("AUTOMATIC_HEALTH_CONNECT", description="'AUTOMATIC_HEALTH_CONNECT' | 'MANUAL_ENTRY' | 'ESTIMATED'")
+
+
+class StudySessionData(BaseModel):
+    """Focus session tracked via the in-app Pomodoro or deep-work timer."""
+    id: Optional[str] = None
+    start_time: str
+    end_time: str
+    duration_minutes: float = Field(..., ge=0.0)
+    subject: str = Field("General Study", min_length=1, max_length=100)
+    timer_mode: str = Field("pomodoro", description="'pomodoro' | 'deep_work' | 'stopwatch'")
+    completed: bool = True
+    notes: Optional[str] = ""
+    distraction_apps_opened: Optional[int] = 0
+    data_source: str = Field("TRACKED_FOCUS_SESSION", description="'TRACKED_FOCUS_SESSION' | 'ESTIMATED_STUDY'")
+
+
+class StudySessionCreate(BaseModel):
+    """Payload to record a completed study focus session."""
+    start_time: str
+    end_time: str
+    duration_minutes: float = Field(..., ge=1.0)
+    subject: str = Field("General Study", min_length=1, max_length=100)
+    timer_mode: str = Field("pomodoro", description="'pomodoro' | 'deep_work' | 'stopwatch'")
+    completed: bool = True
+    notes: Optional[str] = ""
+    distraction_apps_opened: Optional[int] = 0
+
+
+class FinancialEntryRequest(BaseModel):
+    """Manual financial entry to track spending and savings."""
+    spending_food: float = Field(0.0, ge=0.0)
+    spending_entertainment: float = Field(0.0, ge=0.0)
+    spending_study: float = Field(0.0, ge=0.0)
+    spending_shopping: float = Field(0.0, ge=0.0)
+    spending_misc: float = Field(0.0, ge=0.0)
+    monthly_allowance: Optional[float] = Field(None, ge=0.0)
+
+
+class MobileSyncPayload(BaseModel):
+    """Unified telemetry packet uploaded by Android WorkManager or manual sync."""
+    date: str = Field(..., description="Target date in YYYY-MM-DD format")
+    device_id: Optional[str] = None
+    device_model: Optional[str] = None
+    app_version: Optional[str] = "2.0.0"
+    client_timestamp: Optional[str] = None
+    screen_time: Optional[ScreenTimeData] = None
+    sleep: Optional[SleepSessionData] = None
+    activity: Optional[HealthActivityData] = None
+    study_sessions: Optional[List[StudySessionData]] = None
+    financial: Optional[FinancialEntryRequest] = None
+    sync_mode: str = Field("auto_background", description="'auto_background' | 'manual_refresh' | 'offline_catchup'")
+
+
+class MobilePermissionsStatus(BaseModel):
+    """Status of required and optional smartphone permissions."""
+    usage_access_granted: bool = False
+    health_connect_available: bool = False
+    health_connect_granted: bool = False
+    activity_recognition_granted: bool = False
+    notifications_granted: bool = False
+    battery_optimization_exempt: bool = False
+    last_checked: Optional[str] = None
+
+
+class MobilePermissionsUpdateRequest(BaseModel):
+    """Payload to report current permission grants from the Android client."""
+    device_id: Optional[str] = None
+    device_model: Optional[str] = None
+    usage_access_granted: bool
+    health_connect_available: bool = True
+    health_connect_granted: bool
+    activity_recognition_granted: bool = True
+    notifications_granted: bool = True
+    battery_optimization_exempt: bool = False
+
+
+class MobileStatusResponse(BaseModel):
+    """Device connection health and synchronization heartbeat."""
+    connected: bool
+    device_id: Optional[str] = None
+    device_model: Optional[str] = None
+    last_sync_timestamp: Optional[str] = None
+    permissions: MobilePermissionsStatus
+    pending_sync_count: int = 0
+    auto_sync_enabled: bool = True
+    server_time: str
+    active_integrations: List[str] = Field(default_factory=list)
+
+
+class MobileDailySummary(BaseModel):
+    """Day summary showing collected metrics with source transparency."""
+    date: str
+    screen_time_hours: float
+    screen_time_source: str
+    sleep_hours: float
+    sleep_source: str
+    steps: int
+    physical_activity_minutes: float
+    activity_source: str
+    study_hours: float
+    study_source: str
+    daily_spending: float
+    habit_consistency_score: float
+    lifestyle_score: float
+    top_apps: List[AppUsageItem] = Field(default_factory=list)
+    recent_study_sessions: List[StudySessionData] = Field(default_factory=list)
+    last_sync_time: Optional[str] = None
+    reliability_index: float = Field(100.0, description="Confidence score 0-100 based on verified automatic telemetry vs estimates")
+
+
+class MobileSyncHistoryItem(BaseModel):
+    """Individual audit log entry of a mobile synchronization event."""
+    sync_id: str
+    date: str
+    timestamp: str
+    device_id: Optional[str] = None
+    device_model: Optional[str] = None
+    sync_mode: str
+    records_updated: List[str]
+    status: str = "success"
+    error: Optional[str] = None
+
 
