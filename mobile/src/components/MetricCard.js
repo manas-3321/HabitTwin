@@ -13,12 +13,15 @@ export default function MetricCard({
   progress = null,
   accentColor = COLORS.primary,
   onPress,
+  testID,
 }) {
   return (
     <TouchableOpacity
       activeOpacity={onPress ? 0.8 : 1}
       onPress={onPress}
       style={styles.card}
+      testID={testID}
+      accessibilityLabel={`${title}: ${value} ${unit || ''}`}
     >
       <View style={styles.headerRow}>
         <View style={styles.titleContainer}>
