@@ -61,6 +61,7 @@ from .schemas import (
     MobileSyncHistoryItem,
     StudySessionCreate,
     StudySessionData,
+    RoutineConsistencyResponse,
 )
 from .analysis import analyze_behaviors, calculate_streaks
 from .predictive_engine import run_predictive_simulation
@@ -1026,6 +1027,20 @@ def get_mobile_sync_history(
         )
         for s in history
     ]
+
+
+@app.get("/api/mobile/routine-consistency", response_model=RoutineConsistencyResponse, tags=["Mobile"])
+def get_mobile_routine_consistency(
+    days: int = Query(14, ge=1, le=90),
+    current_user: Optional[UserRecord] = Depends(get_current_user_optional),
+    m_db: JsonMobileDB = Depends(get_mobile_db),
+):
+    """
+    Returns calculated wake-up time, bedtime, routine consistency, active hours,
+    and focus-session consistency from available telemetry.
+    """
+    user_id = current_user.id if current_user else 0
+    return RoutineConsistencyResponse(**m_db.get_routine_consistency(user_id, days=days))
 
 
 @app.post("/api/mobile/ai-insights", tags=["Mobile"])
