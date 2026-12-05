@@ -520,15 +520,29 @@ class JsonMobileDB:
     def save_study_session(self, user_id: int, session_data: dict) -> dict:
         import uuid
         sessions = self._read_file(STUDY_SESSIONS_PATH)
+        start_time = str(session_data.get("start_time", ""))
+        subject = str(session_data.get("subject", "General Study"))
+        duration = float(session_data.get("duration_minutes", 0.0))
+
+        # Prevent duplicate session insertion on offline sync retries
+        for existing in sessions:
+            if (
+                existing.get("user_id") == user_id
+                and existing.get("start_time") == start_time
+                and existing.get("subject") == subject
+                and abs(float(existing.get("duration_minutes", 0.0)) - duration) < 0.01
+            ):
+                return existing
+
         sess_id = session_data.get("id") or f"sess_{uuid.uuid4().hex[:10]}"
         now_str = datetime.utcnow().isoformat()
         record = {
             "id": sess_id,
             "user_id": user_id,
-            "start_time": session_data.get("start_time", now_str),
+            "start_time": start_time or now_str,
             "end_time": session_data.get("end_time", now_str),
-            "duration_minutes": float(session_data.get("duration_minutes", 0.0)),
-            "subject": session_data.get("subject", "General Study"),
+            "duration_minutes": duration,
+            "subject": subject,
             "timer_mode": session_data.get("timer_mode", "pomodoro"),
             "completed": bool(session_data.get("completed", True)),
             "notes": session_data.get("notes", ""),
@@ -581,6 +595,27 @@ class JsonMobileDB:
         now_str = datetime.utcnow().isoformat()
         sync_id = f"sync_{uuid.uuid4().hex[:12]}"
         target_date = str(payload.get("date", "")).split("T")[0] or datetime.utcnow().date().isoformat()
+        client_ts = payload.get("client_timestamp")
+        device_id = payload.get("device_id")
+
+        # Idempotent retry guard for identical offline-catchup packets
+        if client_ts:
+            for existing_sync in reversed(sync_records[-50:]):
+                if (
+                    existing_sync.get("user_id") == user_id
+                    and existing_sync.get("date") == target_date
+                    and existing_sync.get("client_timestamp") == client_ts
+                    and existing_sync.get("device_id") == device_id
+                ):
+                    existing_log = json_db.get_by_date(target_date)
+                    return {
+                        "sync_id": existing_sync.get("sync_id"),
+                        "status": "deduplicated",
+                        "date": target_date,
+                        "timestamp": existing_sync.get("timestamp"),
+                        "records_updated": existing_sync.get("records_updated", []),
+                        "habit_log": existing_log.to_dict() if existing_log else None,
+                    }
 
         records_updated = []
 
@@ -670,7 +705,8 @@ class JsonMobileDB:
             "user_id": user_id,
             "date": target_date,
             "timestamp": now_str,
-            "device_id": payload.get("device_id"),
+            "client_timestamp": client_ts,
+            "device_id": device_id,
             "device_model": payload.get("device_model"),
             "sync_mode": payload.get("sync_mode", "auto_background"),
             "records_updated": records_updated,
