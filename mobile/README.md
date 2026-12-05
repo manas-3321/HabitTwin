@@ -28,3 +28,16 @@ To build a debug APK directly:
 cd mobile/android
 ./gradlew assembleDebug
 ```
+
+## Required Android Permissions
+
+| Permission | API / Subsystem | Purpose |
+|---|---|---|
+| `PACKAGE_USAGE_STATS` | UsageStatsManager | Measure daily screen time and foreground app categories (read-only) |
+| `health.READ_SLEEP` | Health Connect | Read sleep sessions from supported wearables/apps |
+| `health.READ_STEPS` | Health Connect | Read daily step counts with multi-source deduplication |
+| `health.READ_EXERCISE` | Health Connect | Read active exercise durations and workout types |
+| `health.READ_TOTAL_CALORIES_BURNED` | Health Connect | Read energy expenditure for workouts |
+| `health.READ_DISTANCE` | Health Connect | Read distance covered during activity |
+| `INTERNET` / `ACCESS_NETWORK_STATE` | Network | Synchronize telemetry with HabitTwin FastAPI backend |
+| `POST_NOTIFICATIONS` | Android 13+ | Notify when study Pomodoro timers complete |
