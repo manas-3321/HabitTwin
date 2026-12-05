@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">HabitTwin</string>
+    <string name="health_connect_rationale">HabitTwin reads your sleep and steps from Health Connect to update your digital twin without manual tracking.</string>
+</resources>
