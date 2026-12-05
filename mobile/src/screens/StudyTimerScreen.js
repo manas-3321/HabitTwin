@@ -15,18 +15,25 @@ import { DEFAULT_SUBJECTS } from '../constants/categories';
 import { formatDurationMinutes, formatShortTime } from '../utils/formatters';
 
 export default function StudyTimerScreen() {
-  const { refreshDailySummary } = useHabit();
+  const { dailySummary, refreshDailySummary } = useHabit();
   const [timerSnapshot, setTimerSnapshot] = useState(StudyTimerService.getSnapshot());
   const [selectedSubject, setSelectedSubject] = useState('Data Structures & Algorithms');
   const [customSubject, setCustomSubject] = useState('');
   const [notes, setNotes] = useState('');
+  const [localSessions, setLocalSessions] = useState([]);
 
   useEffect(() => {
     const unsub = StudyTimerService.addListener((snap) => {
       setTimerSnapshot(snap);
     });
+    loadSessions();
     return () => unsub();
   }, []);
+
+  const loadSessions = async () => {
+    const hist = await StudyTimerService.getSessionHistory();
+    setLocalSessions(hist);
+  };
 
   const formatTime = (totalSeconds) => {
     const mins = Math.floor(totalSeconds / 60);
@@ -50,6 +57,7 @@ export default function StudyTimerScreen() {
   const handleComplete = async () => {
     await StudyTimerService.completeSession(notes);
     setNotes('');
+    await loadSessions();
     await refreshDailySummary();
   };
 
@@ -204,6 +212,29 @@ export default function StudyTimerScreen() {
           />
         </View>
       )}
+
+      {/* Recent Focus Sessions */}
+      {(dailySummary?.recent_study_sessions?.length > 0 || localSessions.length > 0) ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>📚 Recent Focus Sessions</Text>
+          {(dailySummary?.recent_study_sessions?.length > 0
+            ? dailySummary.recent_study_sessions
+            : localSessions
+          ).slice(0, 5).map((sess, idx) => (
+            <View key={sess.id || idx} style={styles.sessionRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.sessionSub}>{sess.subject || 'General Study'}</Text>
+                <Text style={styles.sessionTime}>
+                  {formatShortTime(sess.start_time)} · {sess.timer_mode || 'pomodoro'}
+                </Text>
+              </View>
+              <Text style={styles.sessionDur}>
+                {formatDurationMinutes(sess.duration_minutes)}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
 
       {/* Academic Impact Distinction */}
       <View style={styles.noticeBox}>
@@ -437,5 +468,28 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: COLORS.textMuted,
     lineHeight: 16,
+  },
+  sessionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.06)',
+  },
+  sessionSub: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  sessionTime: {
+    fontSize: 11,
+    color: COLORS.textSubtle,
+    marginTop: 2,
+  },
+  sessionDur: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: COLORS.accentPurple,
   },
 });
