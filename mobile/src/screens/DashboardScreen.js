@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -12,9 +12,12 @@ import { useHabit } from '../context/HabitContext';
 import Header from '../components/Header';
 import SyncBanner from '../components/SyncBanner';
 import MetricCard from '../components/MetricCard';
+import FinancialQuickEntryModal from '../components/FinancialQuickEntryModal';
+import { formatCurrency } from '../utils/formatters';
 
 export default function DashboardScreen({ navigation }) {
-  const { dailySummary, isSyncing, triggerSync } = useHabit();
+  const { dailySummary, isSyncing, triggerSync, saveFinancialEntry } = useHabit();
+  const [financeModalVisible, setFinanceModalVisible] = useState(false);
 
   const summary = dailySummary || {
     screen_time_hours: 4.5,
@@ -132,6 +135,17 @@ export default function DashboardScreen({ navigation }) {
           onPress={() => navTo('StudyTimer')}
         />
 
+        {/* 5. Daily Spending Metric Card (Manual Financial Separation) */}
+        <MetricCard
+          icon="💰"
+          title="Daily Spending"
+          value={formatCurrency(summary.daily_spending || 0)}
+          subtitle="Tap to log food, study supplies, or allowance"
+          source="MANUAL_ENTRY"
+          accentColor={COLORS.accentOrange}
+          onPress={() => setFinanceModalVisible(true)}
+        />
+
         {/* Quick Study Timer Action Button */}
         <TouchableOpacity
           style={styles.quickTimerBtn}
@@ -141,6 +155,15 @@ export default function DashboardScreen({ navigation }) {
           <Text style={styles.quickTimerText}>⏱️ Start Pomodoro Study Session ➔</Text>
         </TouchableOpacity>
       </ScrollView>
+
+      <FinancialQuickEntryModal
+        visible={financeModalVisible}
+        onClose={() => setFinanceModalVisible(false)}
+        onSave={async (entry) => {
+          setFinanceModalVisible(false);
+          await saveFinancialEntry(entry);
+        }}
+      />
     </View>
   );
 }
