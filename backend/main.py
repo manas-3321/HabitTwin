@@ -14,7 +14,19 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from .json_db import get_db, json_db, HabitLogRecord, JsonHabitDB, user_db, get_user_db, JsonUserDB, UserRecord
+from .json_db import (
+    get_db,
+    json_db,
+    HabitLogRecord,
+    JsonHabitDB,
+    user_db,
+    get_user_db,
+    JsonUserDB,
+    UserRecord,
+    mobile_db,
+    get_mobile_db,
+    JsonMobileDB,
+)
 from .auth import hash_password, verify_password, create_access_token, get_current_user_optional, require_current_user
 from .certificate_service import generate_certificate_pdf, send_certificate_email
 from .schemas import (
@@ -41,10 +53,18 @@ from .schemas import (
     TinyFishRunRequest,
     TinyFishResearchRequest,
     TinyFishResponse,
+    MobileSyncPayload,
+    MobilePermissionsStatus,
+    MobilePermissionsUpdateRequest,
+    MobileStatusResponse,
+    MobileDailySummary,
+    MobileSyncHistoryItem,
+    StudySessionCreate,
+    StudySessionData,
 )
 from .analysis import analyze_behaviors, calculate_streaks
 from .predictive_engine import run_predictive_simulation
-from .llm_service import generate_future_self_letter
+from .llm_service import generate_future_self_letter, generate_mobile_habit_insights
 from .seed_data import seed_database_records
 from .tinyfish_service import (
     is_tinyfish_configured,
@@ -62,6 +82,7 @@ async def lifespan(app: FastAPI):
     """
     json_db._ensure_file()
     user_db._ensure_file()
+    mobile_db._ensure_files()
     yield
 
 
@@ -824,4 +845,197 @@ def run_tinyfish_research(payload: TinyFishResearchRequest):
         timeout=payload.timeout or 45,
     )
     return TinyFishResponse(**res)
+
+
+# =====================================================================
+# 8. Smartphone Integration & Automated Telemetry Endpoints
+# =====================================================================
+
+@app.get("/api/mobile/status", response_model=MobileStatusResponse, tags=["Mobile"])
+def get_mobile_status(
+    current_user: Optional[UserRecord] = Depends(get_current_user_optional),
+    m_db: JsonMobileDB = Depends(get_mobile_db),
+):
+    """
+    Returns smartphone pairing state, permissions status, and background sync health.
+    """
+    user_id = current_user.id if current_user else 0
+    dev = m_db.get_device_info(user_id)
+    perms = dev.get("permissions", {})
+
+    active_ints = []
+    if perms.get("usage_access_granted"):
+        active_ints.append("usage_stats_manager")
+    if perms.get("health_connect_granted"):
+        active_ints.append("health_connect")
+    active_ints.append("study_focus_timer")
+    active_ints.append("workmanager_background_sync")
+
+    return MobileStatusResponse(
+        connected=dev.get("connected", False),
+        device_id=dev.get("device_id"),
+        device_model=dev.get("device_model"),
+        last_sync_timestamp=dev.get("last_sync_timestamp"),
+        permissions=MobilePermissionsStatus(**perms),
+        pending_sync_count=dev.get("pending_sync_count", 0),
+        auto_sync_enabled=dev.get("auto_sync_enabled", True),
+        server_time=datetime.utcnow().isoformat(),
+        active_integrations=active_ints,
+    )
+
+
+@app.post("/api/mobile/sync", tags=["Mobile"])
+def sync_mobile_telemetry(
+    payload: MobileSyncPayload,
+    current_user: Optional[UserRecord] = Depends(get_current_user_optional),
+    m_db: JsonMobileDB = Depends(get_mobile_db),
+    h_db: JsonHabitDB = Depends(get_db),
+    u_db: JsonUserDB = Depends(get_user_db),
+):
+    """
+    Processes and ingests smartphone telemetry packets from Android WorkManager or manual sync.
+    Synthesizes UsageStats screen time, Health Connect sleep & activity, and Study focus sessions.
+    Automatically recalculates digital twin streaks and updates the unified daily habit log.
+    """
+    user_id = current_user.id if current_user else 0
+    result = m_db.process_sync(user_id, payload.model_dump())
+
+    # Automatically check and audit streak updates if authenticated
+    if current_user:
+        try:
+            all_logs = h_db.get_all(limit=365)
+            streaks = calculate_streaks(all_logs)
+            c_streak = streaks.logging_streak_days
+            b_streak = max(current_user.best_streak, c_streak)
+            u_db.update_user(current_user.id, {"current_streak": c_streak, "best_streak": b_streak})
+        except Exception as e:
+            print(f"[Mobile Sync Streak Update Note] {e}")
+
+    return result
+
+
+@app.get("/api/mobile/permissions", response_model=MobilePermissionsStatus, tags=["Mobile"])
+def get_mobile_permissions(
+    current_user: Optional[UserRecord] = Depends(get_current_user_optional),
+    m_db: JsonMobileDB = Depends(get_mobile_db),
+):
+    """
+    Retrieves the current permission states for the user's connected smartphone.
+    """
+    user_id = current_user.id if current_user else 0
+    dev = m_db.get_device_info(user_id)
+    return MobilePermissionsStatus(**dev.get("permissions", {}))
+
+
+@app.post("/api/mobile/permissions", response_model=MobilePermissionsStatus, tags=["Mobile"])
+def update_mobile_permissions(
+    payload: MobilePermissionsUpdateRequest,
+    current_user: Optional[UserRecord] = Depends(get_current_user_optional),
+    m_db: JsonMobileDB = Depends(get_mobile_db),
+):
+    """
+    Updates the recorded permission grant status from the Android application.
+    """
+    user_id = current_user.id if current_user else 0
+    updated_device = m_db.update_device_permissions(user_id, payload.model_dump())
+    return MobilePermissionsStatus(**updated_device.get("permissions", {}))
+
+
+@app.get("/api/mobile/summary", response_model=MobileDailySummary, tags=["Mobile"])
+def get_mobile_daily_summary(
+    date: Optional[str] = Query(None, description="Target date in YYYY-MM-DD format (defaults to today)"),
+    current_user: Optional[UserRecord] = Depends(get_current_user_optional),
+    m_db: JsonMobileDB = Depends(get_mobile_db),
+):
+    """
+    Retrieves full daily lifestyle summary, app usage breakdowns, and data source indicators.
+    """
+    user_id = current_user.id if current_user else 0
+    target_date = date.split("T")[0] if date else datetime.utcnow().date().isoformat()
+    summary = m_db.get_daily_summary(user_id, target_date)
+    return MobileDailySummary(**summary)
+
+
+@app.post("/api/mobile/study-session", response_model=StudySessionData, tags=["Mobile"])
+def record_study_session(
+    payload: StudySessionCreate,
+    current_user: Optional[UserRecord] = Depends(get_current_user_optional),
+    m_db: JsonMobileDB = Depends(get_mobile_db),
+):
+    """
+    Records a completed Pomodoro or open-ended focus study session from the mobile app.
+    Automatically increments and updates the daily study hours log.
+    """
+    user_id = current_user.id if current_user else 0
+    saved = m_db.save_study_session(user_id, payload.model_dump())
+    return StudySessionData(**saved)
+
+
+@app.get("/api/mobile/sync-history", response_model=List[MobileSyncHistoryItem], tags=["Mobile"])
+def get_mobile_sync_history(
+    limit: int = Query(50, ge=1, le=200),
+    current_user: Optional[UserRecord] = Depends(get_current_user_optional),
+    m_db: JsonMobileDB = Depends(get_mobile_db),
+):
+    """
+    Returns audit log of recent mobile synchronization events.
+    """
+    user_id = current_user.id if current_user else 0
+    history = m_db.get_sync_history(user_id, limit=limit)
+    return [
+        MobileSyncHistoryItem(
+            sync_id=s.get("sync_id", ""),
+            date=s.get("date", ""),
+            timestamp=s.get("timestamp", ""),
+            device_id=s.get("device_id"),
+            device_model=s.get("device_model"),
+            sync_mode=s.get("sync_mode", "auto_background"),
+            records_updated=s.get("records_updated", []),
+            status=s.get("status", "success"),
+            error=s.get("error"),
+        )
+        for s in history
+    ]
+
+
+@app.post("/api/mobile/ai-insights", tags=["Mobile"])
+def get_mobile_ai_insights(
+    date: Optional[str] = Query(None, description="Target date in YYYY-MM-DD format (defaults to today)"),
+    current_user: Optional[UserRecord] = Depends(get_current_user_optional),
+    m_db: JsonMobileDB = Depends(get_mobile_db),
+    h_db: JsonHabitDB = Depends(get_db),
+):
+    """
+    Uses Google Gemini API to analyze smartphone habit patterns, explain differences
+    between current and improved lifestyles, and provide tailored behavioral coaching.
+    """
+    user_id = current_user.id if current_user else 0
+    target_date = date.split("T")[0] if date else datetime.utcnow().date().isoformat()
+    user_name = current_user.name if current_user else "Explorer"
+
+    summary = m_db.get_daily_summary(user_id, target_date)
+    logs = h_db.get_all(limit=30)
+    sim = run_predictive_simulation(logs=logs, horizon="6_months", monthly_income=15000.0)
+
+    insights = generate_mobile_habit_insights(
+        user_name=user_name,
+        summary=summary,
+        baseline=sim.baseline_habits,
+        predictions=sim.model_dump(),
+    )
+    return insights
+
+
+@app.delete("/api/mobile/data", tags=["Mobile"])
+def delete_mobile_user_data(
+    current_user: Optional[UserRecord] = Depends(get_current_user_optional),
+    m_db: JsonMobileDB = Depends(get_mobile_db),
+):
+    """
+    Privacy & Data Management: Permanently purges all smartphone telemetry,
+    app usage records, and study session history for the current user.
+    """
+    user_id = current_user.id if current_user else 0
+    return m_db.delete_user_mobile_data(user_id)
+
 
