@@ -10,11 +10,13 @@ import {
 import { COLORS } from '../context/ThemeContext';
 import { useHabit } from '../context/HabitContext';
 import ApiService from '../services/ApiService';
+import ErrorBanner from '../components/ErrorBanner';
 
 export default function AiInsightsScreen() {
   const { dailySummary } = useHabit();
   const [insights, setInsights] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState(null);
 
   useEffect(() => {
     fetchInsights();
@@ -22,11 +24,13 @@ export default function AiInsightsScreen() {
 
   const fetchInsights = async () => {
     setLoading(true);
+    setErrorMsg(null);
     try {
       const data = await ApiService.getAiInsights(dailySummary?.date);
       setInsights(data);
     } catch (err) {
       console.warn('Failed to fetch AI insights:', err);
+      setErrorMsg('Live Gemini service unreachable — displaying offline behavioral summary.');
       // Fallback
       setInsights({
         daily_summary: 'Your smartphone recorded 4.5 hours of screen time alongside 7.5 hours of sleep. Daily habits demonstrate steady balance with active progress towards your semester goals.',
@@ -73,9 +77,30 @@ export default function AiInsightsScreen() {
         </View>
       ) : (
         <>
+          <ErrorBanner
+            message={errorMsg}
+            onDismiss={() => setErrorMsg(null)}
+            onRetry={fetchInsights}
+          />
+
           {/* Twin Status Card */}
-          <View style={styles.statusCard}>
-            <Text style={styles.statusLabel}>CURRENT TWIN BEHAVIORAL STATE</Text>
+          <View
+            style={[
+              styles.statusCard,
+              insights?.burnout_alert && {
+                backgroundColor: 'rgba(239, 68, 68, 0.14)',
+                borderColor: 'rgba(239, 68, 68, 0.35)',
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.statusLabel,
+                insights?.burnout_alert && { color: COLORS.accentRed },
+              ]}
+            >
+              {insights?.burnout_alert ? '⚠️ BURNOUT RISK ALERT' : 'CURRENT TWIN BEHAVIORAL STATE'}
+            </Text>
             <Text style={styles.statusVal}>{insights?.digital_twin_status || 'Balanced Rhythm'}</Text>
           </View>
 
