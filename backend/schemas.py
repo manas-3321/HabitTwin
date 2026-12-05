@@ -593,3 +593,16 @@ class MobileSyncHistoryItem(BaseModel):
     error: Optional[str] = None
 
 
+class RoutineConsistencyResponse(BaseModel):
+    """Daily routine, sleep schedule, active hours, and focus consistency metrics."""
+    days_analyzed: int = 0
+    avg_wake_time: Optional[str] = None
+    avg_bedtime: Optional[str] = None
+    daily_routine_consistency: float = 0.0
+    sleep_schedule_consistency: float = 0.0
+    avg_active_hours: float = 0.0
+    focus_session_consistency: float = 0.0
+    data_note: str = "Calculated exclusively from verified available telemetry and logged sessions."
+
+
+
