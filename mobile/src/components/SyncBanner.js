@@ -9,10 +9,19 @@ export default function SyncBanner() {
   return (
     <View style={styles.container}>
       <View style={styles.infoRow}>
-        <View style={styles.statusDot} />
+        <View
+          style={[
+            styles.statusDot,
+            pendingOfflineCount > 0 && { backgroundColor: COLORS.accentOrange },
+          ]}
+        />
         <View>
           <Text style={styles.statusText}>
-            {isSyncing ? 'Synchronizing lifestyle data...' : 'Smartphone Connected'}
+            {isSyncing
+              ? 'Synchronizing lifestyle data...'
+              : pendingOfflineCount > 0
+              ? 'Offline Sync Queue Pending'
+              : 'Smartphone Connected'}
           </Text>
           <Text style={styles.timestampText}>
             {lastSyncTime ? `Last sync: ${lastSyncTime}` : 'Background WorkManager active'}
