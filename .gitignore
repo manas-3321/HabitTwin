@@ -1,6 +1,7 @@
 # Dependencies
 node_modules/
 frontend/node_modules/
+mobile/node_modules/
 .venv/
 backend/.venv/
 
@@ -8,6 +9,11 @@ backend/.venv/
 dist/
 frontend/dist/
 build/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/.gradle/
+*.apk
+*.aab
 
 # Python cache & databases
 __pycache__/
@@ -15,6 +21,9 @@ backend/__pycache__/
 *.py[cod]
 *$py.class
 *.tmp
+backend/habittwin_mobile_devices.json
+backend/habittwin_mobile_sync.json
+backend/habittwin_study_sessions.json
 
 # Environment variables
 .env
