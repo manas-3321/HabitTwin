@@ -13,10 +13,11 @@ import Header from '../components/Header';
 import SyncBanner from '../components/SyncBanner';
 import MetricCard from '../components/MetricCard';
 import FinancialQuickEntryModal from '../components/FinancialQuickEntryModal';
-import { formatCurrency } from '../utils/formatters';
+import ErrorBanner from '../components/ErrorBanner';
+import { formatCurrency, getConsistencyLabel } from '../utils/formatters';
 
 export default function DashboardScreen({ navigation }) {
-  const { dailySummary, isSyncing, triggerSync, saveFinancialEntry } = useHabit();
+  const { dailySummary, isSyncing, triggerSync, saveFinancialEntry, lastError, clearError } = useHabit();
   const [financeModalVisible, setFinanceModalVisible] = useState(false);
 
   const summary = dailySummary || {
@@ -60,6 +61,12 @@ export default function DashboardScreen({ navigation }) {
       >
         <SyncBanner />
 
+        <ErrorBanner
+          message={lastError}
+          onDismiss={clearError}
+          onRetry={triggerSync}
+        />
+
         {/* Reliability & Lifestyle Banner */}
         <View style={styles.scoreRow}>
           <View style={styles.scoreCard}>
@@ -72,11 +79,18 @@ export default function DashboardScreen({ navigation }) {
           </View>
 
           <View style={styles.scoreCard}>
-            <Text style={styles.scoreLabel}>DATA RELIABILITY</Text>
-            <Text style={[styles.scoreValue, { color: COLORS.accentGreen }]}>
-              {summary.reliability_index || 85.0}%
+            <Text style={styles.scoreLabel}>HABIT CONSISTENCY</Text>
+            <Text
+              style={[
+                styles.scoreValue,
+                { color: getConsistencyLabel(summary.habit_consistency_score).color },
+              ]}
+            >
+              {(summary.habit_consistency_score || 75.0).toFixed(0)}%
             </Text>
-            <Text style={styles.scoreHint}>Automatic telemetry confidence</Text>
+            <Text style={styles.scoreHint}>
+              {getConsistencyLabel(summary.habit_consistency_score).label} · Rel: {summary.reliability_index || 85}%
+            </Text>
           </View>
         </View>
 
