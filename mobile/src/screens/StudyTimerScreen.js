@@ -11,15 +11,8 @@ import { COLORS } from '../context/ThemeContext';
 import { useHabit } from '../context/HabitContext';
 import StudyTimerService from '../services/StudyTimerService';
 import SourceBadge from '../components/SourceBadge';
-
-const SUBJECTS = [
-  'General Study',
-  'Data Structures & Algorithms',
-  'Machine Learning & AI',
-  'Operating Systems',
-  'Calculus & Linear Algebra',
-  'Web & Mobile Development',
-];
+import { DEFAULT_SUBJECTS } from '../constants/categories';
+import { formatDurationMinutes, formatShortTime } from '../utils/formatters';
 
 export default function StudyTimerScreen() {
   const { refreshDailySummary } = useHabit();
@@ -170,7 +163,7 @@ export default function StudyTimerScreen() {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Select Study Subject</Text>
           <View style={styles.subjectGrid}>
-            {SUBJECTS.map((sub) => {
+            {DEFAULT_SUBJECTS.map((sub) => {
               const active = selectedSubject === sub && !customSubject;
               return (
                 <TouchableOpacity
