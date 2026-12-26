@@ -234,6 +234,11 @@ The FastAPI backend exposes the following main endpoints:
 | GET | `/api/mobile/sync-history` | Retrieve mobile sync audit log |
 | POST | `/api/mobile/ai-insights` | Generate Gemini AI behavioral insights |
 | DELETE | `/api/mobile/data` | Erase user mobile telemetry data |
+| POST | `/api/auth/register` | Register a new HabitTwin account & issue JWT |
+| POST | `/api/auth/login` | Authenticate user and return signed JWT |
+| GET | `/api/auth/me` | Fetch authenticated user profile & synced streak |
+| GET / POST | `/api/streak/status`, `/api/streak/freeze`, `/api/streak/restore` | Inspect, shield, or restore habit streaks |
+| GET / POST | `/api/certificate/status`, `/api/certificate/download`, `/api/certificate/send-email` | Check eligibility, download PDF, or email 6-month streak certificate |
 
 Full request and response schemas are available through the interactive Swagger UI at `/docs`.
 
