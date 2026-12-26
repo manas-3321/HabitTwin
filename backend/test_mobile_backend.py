@@ -268,6 +268,21 @@ def test_privacy_data_wipe_endpoint():
     assert history_res.json() == []
 
 
+def test_habit_log_mode_mood_normalization():
+    from backend.schemas import HabitLogCreate
+    entry = HabitLogCreate(
+        date="2026-12-26",
+        sleep_hours=7.5,
+        screen_time_hours=4.0,
+        physical_activity_minutes=30.0,
+        study_hours=3.0,
+        study_mode="INVALID_MODE",
+        mental_mood="UNKNOWN_MOOD",
+    )
+    assert entry.study_mode == "regular"
+    assert entry.mental_mood == "balanced"
+
+
 if __name__ == "__main__":
     test_full_mobile_suite()
     test_study_session_list_and_delete()
@@ -277,4 +292,5 @@ if __name__ == "__main__":
     test_invalid_date_rejected()
     test_prediction_missing_values_not_zero()
     test_privacy_data_wipe_endpoint()
+    test_habit_log_mode_mood_normalization()
     print("[OK] All extended mobile verification checks passed!")
