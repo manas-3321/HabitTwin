@@ -17,7 +17,10 @@ def test_full_mobile_suite():
     print("\n[1/8] Testing /api/health ...")
     res = client.get("/api/health")
     assert res.status_code == 200
-    print(f"[OK] Health check passed: {res.json()['service']}")
+    health_data = res.json()
+    assert health_data.get("mobile_integration") is True
+    assert "google_gemini" in health_data.get("supported_ai_engines", [])
+    print(f"[OK] Health check passed: {health_data['service']}")
 
     # 2. Mobile status
     print("\n[2/8] Testing GET /api/mobile/status ...")
