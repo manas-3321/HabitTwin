@@ -228,6 +228,9 @@ The FastAPI backend exposes the following main endpoints:
 | GET / POST | `/api/mobile/permissions` | Read or update device permission statuses |
 | GET | `/api/mobile/summary` | Get daily mobile summary with source tags |
 | POST | `/api/mobile/study-session` | Record a Pomodoro / deep-work study session |
+| GET | `/api/mobile/study-sessions` | List recorded focus study sessions |
+| DELETE | `/api/mobile/study-session/{session_id}` | Delete a study session and recalculate hours |
+| GET | `/api/mobile/routine-consistency` | Compute wake, bedtime, active hours & focus consistency |
 | GET | `/api/mobile/sync-history` | Retrieve mobile sync audit log |
 | POST | `/api/mobile/ai-insights` | Generate Gemini AI behavioral insights |
 | DELETE | `/api/mobile/data` | Erase user mobile telemetry data |
