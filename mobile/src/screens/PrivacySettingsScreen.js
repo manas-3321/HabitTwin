@@ -15,6 +15,7 @@ import ApiService from '../services/ApiService';
 import UsageStatsService from '../services/UsageStatsService';
 import HealthConnectService from '../services/HealthConnectService';
 import { formatShortTime } from '../utils/formatters';
+import { BACKEND_PRESETS } from '../config/apiConfig';
 
 export default function PrivacySettingsScreen({ navigation }) {
   const { user, logout } = useAuth();
@@ -99,6 +100,17 @@ export default function PrivacySettingsScreen({ navigation }) {
           autoCapitalize="none"
           autoCorrect={false}
         />
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+          {BACKEND_PRESETS.map((preset) => (
+            <TouchableOpacity
+              key={preset.url}
+              style={styles.permActionBtn}
+              onPress={() => setBackendUrl(preset.url)}
+            >
+              <Text style={styles.permActionText}>{preset.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
         {saveMsg ? <Text style={styles.savedAlert}>✓ {saveMsg}</Text> : null}
         <TouchableOpacity style={styles.saveUrlBtn} onPress={handleSaveUrl} activeOpacity={0.8}>
           <Text style={styles.saveUrlBtnText}>Save Connection Endpoint</Text>
