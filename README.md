@@ -269,6 +269,13 @@ A short walkthrough that communicates the core idea:
 
 **The key idea:** HabitTwin does not just track habits. It helps people understand the possible consequences of repeating them.
 
+## Privacy & Security
+
+- **Explicit Permission Flows:** Android Usage Access and Health Connect permissions require clear user explanations and explicit opt-in via system settings.
+- **Minimal Data Collection:** Only package foreground durations, launch counts, and aggregated sleep/step/workout metrics are collected—never messages, passwords, keystrokes, contacts, or audio.
+- **Server-Side AI Keys:** `GEMINI_API_KEY` and `ANTHROPIC_API_KEY` stay exclusively on the FastAPI backend and are never embedded in the Android or React client bundles.
+- **Data Sovereignty:** Users can disconnect sensors or permanently purge all mobile telemetry and study session history via `DELETE /api/mobile/data`.
+
 ## Important Disclaimer
 
 HabitTwin is an experimental self-reflection and educational simulation project. Its projections are illustrative model outputs, not guaranteed outcomes or validated forecasts. They are not medical, clinical, academic, or financial advice. Actual outcomes depend on many factors that are not represented by the model.
