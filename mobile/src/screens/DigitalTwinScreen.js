@@ -11,7 +11,7 @@ import { useHabit } from '../context/HabitContext';
 import AvatarVisualizer from '../components/AvatarVisualizer';
 
 export default function DigitalTwinScreen() {
-  const { predictions, refreshPredictions } = useHabit();
+  const { predictions, routineConsistency, refreshPredictions } = useHabit();
   const [activeHorizon, setActiveHorizon] = useState('6_months'); // '6_months' | '5_years'
 
   const handleSelectHorizon = (horizon) => {
@@ -134,6 +134,11 @@ export default function DigitalTwinScreen() {
         <Text style={styles.cardDesc}>
           Every time your phone synchronizes sleep, steps, or study blocks, the Ridge regression models update your trajectory forward over 1,825 compounding days.
         </Text>
+        {routineConsistency ? (
+          <Text style={[styles.metricSub, { marginTop: 8, color: COLORS.accentGreen }]}>
+            Active Rhythm: {routineConsistency.avg_active_hours}h/day active · Focus Consistency: {routineConsistency.focus_session_consistency}%
+          </Text>
+        ) : null}
       </View>
 
       {/* Mandatory Disclaimer */}
