@@ -192,6 +192,15 @@ npm install
 npx react-native run-android
 ```
 
+#### Mobile App Screens (13 Screens)
+
+| Category | Screens |
+|---|---|
+| Onboarding & Setup | `LoginScreen`, `ConnectionSetupScreen`, `PermissionsDashboardScreen` |
+| Daily Telemetry | `DashboardScreen`, `ScreenTimeScreen`, `SleepScreen`, `ActivityScreen` |
+| Study & Twin | `StudyTimerScreen`, `DigitalTwinScreen`, `FutureComparisonScreen` |
+| AI & Privacy | `AiInsightsScreen`, `FutureLetterScreen`, `PrivacySettingsScreen` |
+
 ### 5. Optional: Enable AI-generated letters & insights
 
 Future-self letters and mobile behavioral insights work out of the box without an API key using the built-in simulation narrative engine. To enable **Google Gemini** (primary) or **Anthropic Claude** (secondary), create `backend/.env`:
