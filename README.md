@@ -242,6 +242,21 @@ The FastAPI backend exposes the following main endpoints:
 
 Full request and response schemas are available through the interactive Swagger UI at `/docs`.
 
+## Testing & Verification
+
+Run the automated backend verification suites and web production build from the repository root:
+
+```bash
+# Core habit, analytics, ML prediction, and future-letter tests
+python -m backend.test_backend
+
+# Mobile telemetry sync, permissions, study sessions, and Gemini insights tests
+python -m backend.test_mobile_backend
+
+# Web frontend production build check
+npm --prefix frontend run build
+```
+
 ## Hackathon Demo Flow
 
 A short walkthrough that communicates the core idea:
