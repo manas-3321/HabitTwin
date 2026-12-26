@@ -86,6 +86,18 @@ class HabitLogBase(BaseModel):
         except ValueError:
             raise ValueError("Date must be in ISO format: YYYY-MM-DD")
 
+    @field_validator("study_mode")
+    @classmethod
+    def normalize_study_mode(cls, v: Optional[str]) -> str:
+        clean = str(v or "regular").strip().lower()
+        return clean if clean in {"regular", "exam_crunch"} else "regular"
+
+    @field_validator("mental_mood")
+    @classmethod
+    def normalize_mental_mood(cls, v: Optional[str]) -> str:
+        clean = str(v or "balanced").strip().lower()
+        return clean if clean in {"sharp", "balanced", "fatigued", "anxious"} else "balanced"
+
 
 class HabitLogCreate(HabitLogBase):
     """Schema for creating a new daily habit entry."""
