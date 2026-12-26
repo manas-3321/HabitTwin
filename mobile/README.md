@@ -57,3 +57,13 @@ cd mobile/android
 - **Health Connect on Android 9–13**: Install the standalone Google Health Connect app from the Play Store (built-in on Android 14+).
 - **OEM Battery Optimization**: Some OEM ROMs (MIUI, ColorOS, OneUI) delay `WorkManager` background jobs unless battery optimization is set to Unrestricted for HabitTwin.
 - **Sleep Data Availability**: Phones without a wearable or compatible sleep tracker connected to Health Connect will report no `SleepSessionRecord`s and display `[Estimated]` or manual fallback values.
+
+## Metric Provenance Badges
+
+Every metric displayed on the mobile dashboard clearly labels how it was collected:
+
+- `AUTOMATIC_USAGE_STATS` — Collected automatically from Android `UsageStatsManager`
+- `AUTOMATIC_HEALTH_CONNECT` — Read automatically from Android Health Connect (with multi-wearable deduplication)
+- `TRACKED_FOCUS_SESSION` — Logged via the in-app Pomodoro / deep-work study timer
+- `MANUAL_ENTRY` — Explicitly entered by the user (e.g., daily spending / allowance)
+- `ESTIMATED` — Fallback estimate shown when permissions or wearable records are not yet available
