@@ -122,6 +122,8 @@ def health_check():
         "service": "HabitTwin Predictive Core",
         "version": "2.0.0",
         "storage": "JSON Document Store (habittwin_data.json)",
+        "mobile_integration": True,
+        "supported_ai_engines": ["google_gemini", "anthropic_claude", "simulation_engine"],
         "disclaimer": (
             "Illustrative Simulation Disclaimer: HabitTwin projections are mathematical models "
             "intended for self-reflection and habit design. They do not constitute formal medical, "
