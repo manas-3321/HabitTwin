@@ -181,6 +181,10 @@ class ApiService {
     return this.request(`/api/mobile/sync-history?limit=${limit}`);
   }
 
+  async getRoutineConsistency(days = 14) {
+    return this.request(`/api/mobile/routine-consistency?days=${days}`);
+  }
+
   async getAiInsights(dateStr) {
     const query = dateStr ? `?date=${encodeURIComponent(dateStr)}` : '';
     return this.request(`/api/mobile/ai-insights${query}`, {
