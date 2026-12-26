@@ -531,7 +531,12 @@ class FinancialEntryRequest(BaseModel):
     spending_study: float = Field(0.0, ge=0.0)
     spending_shopping: float = Field(0.0, ge=0.0)
     spending_misc: float = Field(0.0, ge=0.0)
-    monthly_allowance: Optional[float] = Field(None, ge=0.0)
+    monthly_allowance: Optional[float] = Field(
+        None,
+        ge=0.0,
+        le=1000000.0,
+        description="Optional monthly student allowance or budget cap (₹)",
+    )
 
 
 class MobileSyncPayload(BaseModel):
