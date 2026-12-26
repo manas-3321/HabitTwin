@@ -198,6 +198,8 @@ def test_routine_consistency_endpoint():
     assert "daily_routine_consistency" in data
     assert "sleep_schedule_consistency" in data
     assert "focus_session_consistency" in data
+    assert data["avg_active_hours"] >= 0.0
+    assert data["days_analyzed"] >= 0
 
 
 def test_offline_catchup_deduplication():
