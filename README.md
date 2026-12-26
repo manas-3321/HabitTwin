@@ -64,11 +64,21 @@ Predictive Simulation Engine
                  Future-Self AI Letter
 ```
 
-1. **Input:** Users record their daily routine.
-2. **Analyze:** The analytics engine calculates behavioral patterns and statistical relationships.
-3. **Predict:** The simulation engine combines transparent rule-based calculations with Ridge Regression where sufficient history is available.
+1. **Input:** Users log habits manually on the web or automatically via the Android app (`UsageStatsManager`, `Health Connect`, and in-app Pomodoro focus timer) synchronized by `WorkManager` with offline queueing.
+2. **Analyze:** The analytics engine calculates behavioral patterns, routine consistency, and Pearson correlations.
+3. **Predict:** The simulation engine combines transparent rule-based calculations with Ridge Regression where sufficient history is available, ignoring missing slots instead of treating them as zero.
 4. **Compare:** Current, improved, and custom what-if scenarios make the potential impact of habit changes easier to understand.
-5. **Reflect:** The future-self letter translates projected metrics into a readable narrative and concrete micro-actions.
+5. **Reflect:** Google Gemini AI analyzes aggregated daily telemetry for behavioral coaching and generates first-person future-self letters with concrete micro-actions.
+
+### Data Provenance Transparency
+
+Every metric in HabitTwin explicitly tracks its origin so simulated estimates are never confused with measured sensor data:
+
+- `AUTOMATIC_USAGE_STATS` — Foreground app usage and launch counts via Android `UsageStatsManager`
+- `AUTOMATIC_HEALTH_CONNECT` — Sleep sessions, steps, distance, calories, and workouts via Android Health Connect
+- `TRACKED_FOCUS_SESSION` — Verified Pomodoro and deep-work study sprints with subject tags
+- `MANUAL_ENTRY` — User-submitted habit or financial spending entries
+- `ESTIMATED` — Fallback baseline when a sensor permission or wearable source is unavailable
 
 ## Technology Stack
 
