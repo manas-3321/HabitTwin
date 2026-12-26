@@ -28,14 +28,15 @@ Track your routine, understand the patterns behind it, compare your current traj
 
 ## What You Can Do
 
-- **Track daily habits** — Log sleep, screen time, physical activity, study hours, mood, study mode, and spending.
-- **Understand your behavior** — Review averages, consistency, streaks, trends, and relationships between tracked habits.
-- **Simulate your future** — Explore projected outcomes over **6 months** and **5 years**.
+- **Automate smartphone habit tracking** — Collect screen time & app categories (`UsageStatsManager`), sleep & physical activity (`Health Connect`), and background sync (`WorkManager`) via the Android mobile app.
+- **Track daily habits & focus sessions** — Log sleep, screen time, physical activity, Pomodoro/deep-work study sessions, mood, study mode, and daily spending.
+- **Understand your behavior** — Review averages, consistency, streaks, wake/bedtime routines, trends, and correlations between tracked habits.
+- **Simulate your future** — Explore projected outcomes over **6 months** and **5 years** with data-source reliability tracking.
 - **Compare two paths** — See the difference between your current routine and a more intentional, improved routine.
 - **Run what-if experiments** — Adjust habit inputs and explore how changing your routine may affect projected outcomes.
 - **Explore multiple life dimensions** — View illustrative academic, health, finance, and lifestyle projections.
-- **Receive a future-self letter** — Generate a first-person letter with practical suggestions, using Anthropic Claude when configured or the built-in fallback narrative engine.
-- **Visualize progress** — Explore projected trajectories, behavioral insights, and future-self visual states in the dashboard.
+- **Receive Gemini AI insights & future-self letters** — Get daily behavioral pattern coaching and a personalized first-person letter using Google Gemini, Anthropic Claude, or the built-in narrative engine.
+- **Visualize progress** — Explore projected trajectories, behavioral insights, and future-self visual states in both web and mobile dashboards.
 
 ## How It Works
 
