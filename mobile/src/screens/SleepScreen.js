@@ -13,7 +13,7 @@ import HealthConnectService from '../services/HealthConnectService';
 import { formatShortTime } from '../utils/formatters';
 
 export default function SleepScreen() {
-  const { dailySummary, permissions, checkPermissions, triggerSync } = useHabit();
+  const { dailySummary, routineConsistency, permissions, checkPermissions, triggerSync } = useHabit();
 
   const summary = dailySummary || {
     sleep_hours: 7.5,
@@ -21,9 +21,17 @@ export default function SleepScreen() {
   };
 
   const sleepHours = summary.sleep_hours || 0.0;
-  const consistency = summary.habit_consistency_score ? Math.round(summary.habit_consistency_score) : 85;
-  const bedtimeText = summary.sleep_start_time ? formatShortTime(summary.sleep_start_time) : (sleepHours > 0 ? '~11:30 PM' : 'Unavailable');
-  const wakeText = summary.sleep_end_time ? formatShortTime(summary.sleep_end_time) : (sleepHours > 0 ? '~07:15 AM' : 'Unavailable');
+  const consistency = Math.round(
+    routineConsistency?.sleep_schedule_consistency ??
+      summary.habit_consistency_score ??
+      85
+  );
+  const bedtimeText = summary.sleep_start_time
+    ? formatShortTime(summary.sleep_start_time)
+    : (routineConsistency?.avg_bedtime || (sleepHours > 0 ? '~11:30 PM' : 'Unavailable'));
+  const wakeText = summary.sleep_end_time
+    ? formatShortTime(summary.sleep_end_time)
+    : (routineConsistency?.avg_wake_time || (sleepHours > 0 ? '~07:15 AM' : 'Unavailable'));
 
   const handleOpenHealthSettings = async () => {
     await HealthConnectService.openSettings();
