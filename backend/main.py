@@ -1067,7 +1067,7 @@ def get_mobile_ai_insights(
     between current and improved lifestyles, and provide tailored behavioral coaching.
     """
     user_id = current_user.id if current_user else 0
-    target_date = date.split("T")[0] if date else datetime.utcnow().date().isoformat()
+    target_date = _parse_target_date(date)
     user_name = current_user.name if current_user else "Explorer"
 
     summary = m_db.get_daily_summary(user_id, target_date)
