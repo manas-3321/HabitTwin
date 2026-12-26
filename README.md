@@ -194,16 +194,18 @@ npx react-native run-android
 
 ### 5. Optional: Enable AI-generated letters & insights
 
-The future-self letter feature works without an API key using the built-in narrative fallback. To enable Anthropic Claude, create `backend/.env`:
+Future-self letters and mobile behavioral insights work out of the box without an API key using the built-in simulation narrative engine. To enable **Google Gemini** (primary) or **Anthropic Claude** (secondary), create `backend/.env`:
 
 ```env
+GEMINI_API_KEY=your_google_gemini_api_key
 ANTHROPIC_API_KEY=your_anthropic_api_key
+JWT_SECRET=your_random_production_secret
 PORT=8000
 HOST=0.0.0.0
 CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
-Keep API keys private. Do not commit your `.env` file.
+Keep API keys private on the backend server. Never expose `GEMINI_API_KEY` in `frontend/` or `mobile/`. Do not commit your `.env` file.
 
 ## API Overview
 
