@@ -914,7 +914,13 @@ class JsonMobileDB:
         routine_cons = analyze_behaviors(all_logs).summary.consistency_score if all_logs else 0.0
 
         sleep_cons = round(sum(sleep_cons_scores) / len(sleep_cons_scores), 1) if sleep_cons_scores else routine_cons
-        avg_active_hrs = round(sum(active_hours_list) / len(active_hours_list), 2) if active_hours_list else 0.0
+        if active_hours_list:
+            avg_active_hrs = round(sum(active_hours_list) / len(active_hours_list), 2)
+        elif all_logs:
+            logged_mins = [float(l.physical_activity_minutes) for l in all_logs if l.physical_activity_minutes is not None]
+            avg_active_hrs = round((sum(logged_mins) / len(logged_mins)) / 60.0, 2) if logged_mins else 0.0
+        else:
+            avg_active_hrs = 0.0
 
         sessions = self.get_study_sessions(user_id)
         unique_focus_days = len({str(sess.get("start_time", "")).split("T")[0] for sess in sessions if sess.get("start_time")})
