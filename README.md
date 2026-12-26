@@ -291,10 +291,10 @@ HabitTwin is an experimental self-reflection and educational simulation project.
 
 ## Future Scope
 
-- Personalize model calibration as more user history becomes available.
-- Add richer explainability for the factors influencing each projection.
-- Support secure cloud-based user accounts and synchronized storage.
-- Expand integrations with calendars, wearables, and productivity tools.
+- Personalize Ridge Regression calibration as longitudinal smartphone telemetry history grows.
+- Add richer explainability and feature attribution for each digital twin trajectory.
+- Migrate JSON document stores (`habittwin_data.json`, `habittwin_mobile_sync.json`) to managed cloud PostgreSQL for multi-device scale.
+- Expand integrations with Google Calendar study blocks and optional CSV financial statement imports.
 - Evaluate predictive performance against appropriately collected, consent-based real-world data.
 
 ## Contributing
