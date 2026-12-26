@@ -21,6 +21,7 @@ export const HabitProvider = ({ children }) => {
   const [lastSyncTime, setLastSyncTime] = useState(null);
   const [pendingOfflineCount, setPendingOfflineCount] = useState(0);
   const [syncHistory, setSyncHistory] = useState([]);
+  const [routineConsistency, setRoutineConsistency] = useState(null);
   const [lastError, setLastError] = useState(null);
 
   useEffect(() => {
@@ -42,6 +43,7 @@ export const HabitProvider = ({ children }) => {
     await checkPermissions();
     await refreshDailySummary();
     await refreshPredictions();
+    await refreshRoutineConsistency();
     await checkPendingOffline();
     await SyncEngine.configureBackgroundWork();
   };
@@ -132,6 +134,15 @@ export const HabitProvider = ({ children }) => {
     }
   };
 
+  const refreshRoutineConsistency = async (days = 14) => {
+    try {
+      const data = await ApiService.getRoutineConsistency(days);
+      setRoutineConsistency(data);
+    } catch (err) {
+      console.warn('Routine consistency refresh warning:', err);
+    }
+  };
+
   const triggerSync = async () => {
     setIsSyncing(true);
     setLastError(null);
@@ -140,6 +151,7 @@ export const HabitProvider = ({ children }) => {
       await checkPermissions();
       await refreshDailySummary();
       await refreshPredictions();
+      await refreshRoutineConsistency();
       await refreshSyncHistory();
       await checkPendingOffline();
     } catch (e) {
@@ -168,12 +180,14 @@ export const HabitProvider = ({ children }) => {
         lastSyncTime,
         pendingOfflineCount,
         syncHistory,
+        routineConsistency,
         lastError,
         clearError,
         saveFinancialEntry,
         refreshDailySummary,
         refreshPredictions,
         refreshSyncHistory,
+        refreshRoutineConsistency,
         triggerSync,
         checkPermissions,
       }}
